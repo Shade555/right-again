@@ -1,0 +1,36 @@
+[project]
+name = "right-again"
+version = "0.1.0"
+description = "Verify when a coding agent's previous fix applies."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "typer>=0.16,<1",
+  "pydantic>=2.11,<3",
+  "mcp>=1.14,<2",
+  "fastapi>=0.116,<1",
+  "uvicorn>=0.34,<1",
+  "jinja2>=3.1.6,<4",
+  "pyproj>=3.7,<4",
+  "opencv-python-headless>=4.11,<5",
+  "pillow>=11.3,<13",
+  "tomlkit>=0.13,<1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<10", "httpx>=0.28,<1", "ruff>=0.12,<1", "build>=1.2,<2"]
+
+[project.scripts]
+right-again = "right_again.cli:app"
+right-again-mcp = "right_again.mcp_server:main"
+right-again-hook = "right_again.hosts:main"
+right-again-viewer = "right_again.viewer:main"
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
