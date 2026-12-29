@@ -4,6 +4,7 @@ import json
 import sqlite3
 import uuid
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -71,9 +72,9 @@ def correct(case: str, action: str):
 
 
 @app.command()
-def teach(case: str, operation: str, values: list[int] | None = None):
+def teach(case: str, operation: str, values: Annotated[list[int] | None, typer.Argument()] = None):
     """Try a developer-supplied diagnostic on the registered fixtures."""
-    probe = Probe(operation=operation, values=values or [])
+    probe = Probe(operation=operation, values=list(values or []))
     output(Service(Store(), "developer").train(registered(case), [probe], uuid.uuid4().hex))
 
 
