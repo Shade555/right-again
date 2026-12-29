@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Right Again · Evidence desk</title>
+<style>
+:root{--ink:#172f34;--green:#11634e;--line:#d9dfdb;--soft:#647776;--paper:#f5f6f1}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI",Arial,sans-serif;margin:0}
+main,header>div{width:min(1140px,92%);margin:auto}header{background:#113337;color:white}
+.bar,nav,.row,.brand{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.bar{padding:18px 0;border-bottom:1px solid #365357}.brand{font-weight:650;font-size:19px;letter-spacing:-.5px}
+.mark{width:34px;height:34px;border-radius:50%;background:#bcf6d3;color:#16453c;display:grid;place-items:center}
+nav a{color:#e0f4ec;text-decoration:none;font-size:14px;padding:3px 0;border-bottom:1px solid transparent}
+nav a:hover{border-color:#bcf6d3}a:focus-visible,summary:focus-visible{outline:3px solid #f3ab56;outline-offset:4px}
+.hero{padding:36px 0 41px}.hero p{color:#c0d6d3;margin:6px 0 0}
+h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(35px,5vw,56px)/1.15 Georgia,serif;letter-spacing:-.04em}
+h2{font-size:34px}h3{font-size:22px;letter-spacing:-.6px}small,.label,th{font:650 11px/1.6 "Segoe UI",sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#52706d}
+header small{color:#bcf6d3}.stats{display:flex;gap:26px}.stats div{border-left:1px solid #50706f;padding-left:22px}.stats strong{display:block;color:#bcf6d3;font:normal 36px Georgia}
+section{padding:34px 0 0;scroll-margin-top:16px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article,.panel{margin-top:18px;background:white;border:1px solid var(--line);border-radius:15px;padding:21px;min-width:0}
+article{display:flex;flex-direction:column}article>p{min-height:54px;margin:10px 0;color:#47615e}
+.tag{display:inline-block;font-size:12px;background:#edf0ee;color:#425756;padding:4px 9px;border-radius:8px;font-weight:650}
+.active,.pass,.verified{color:#105943;background:#d4f4e4}.fail,.suspended,.retired{background:#ffe1d8;color:#8b3625}
+.pending,.abstained{background:#fff2c9;color:#704a05}table{width:100%;border-collapse:collapse;text-align:left}
+td,th{padding:10px 5px;border-bottom:1px solid #e7ece8;vertical-align:top}th{letter-spacing:.04em;font-size:10px}
+td{font-size:14px}td:first-child,th:first-child{padding-left:0}code{font:13px/1.55 Consolas,monospace;overflow-wrap:anywhere}
+.mapping{margin:18px 0 14px;background:#f0f6f3;padding:13px;border-radius:10px;flex:1}
+.mapping .row{margin:6px 0;gap:5px}.mapping b{color:var(--green)}summary{cursor:pointer;font-weight:600;font-size:14px}
+details{border-top:1px solid var(--line);padding:13px 0 0;margin-top:10px}details p{margin:8px 0;overflow-wrap:anywhere}
+.muted,footer{color:#516865;font-size:13px}.scroll{overflow:auto}footer{margin:35px 0;padding-top:16px;border-top:1px solid var(--line)}
+.panel>p{margin:8px 0 15px}.panel .tag{white-space:nowrap}.num{font-variant-numeric:tabular-nums}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.hero{padding:28px 0}.stats div{padding-left:12px}article>p{min-height:0}.grid{gap:0}}
+@media(max-width:560px){article,.panel{padding:14px}.row{gap:9px}h2{font-size:30px}.stats{margin-top:10px}nav{font-size:13px}td{font-size:13px}.mapping{margin:12px 0}}
+</style></head>
+<body>
+<header><div class="bar"><div class="brand"><span class="mark"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1 0 6M5 4v5h5m-2 3 3 3 5-6" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Right Again</div><nav><a href="#lessons">Lessons</a><a href="#pilot">Benchmark</a><a href="#events">Activity</a></nav></div>
+<div class="hero row"><div><small>{{ 'Recorded replay' if offline else 'Local viewer' }} / {{ 'Practice fixtures' if practice else 'Project ' ~ project }}</small>
+<h1>Evidence desk</h1><p>Which fix still works when the environment changes?</p></div>
+<div class="stats"><div><strong>{{ verified }} / 3</strong>Verified lessons</div><div><strong>{{summary.complete}} / 32</strong>Scored sessions</div></div></div></header>
+<main>
+<section id="lessons"><div class="row"><h2>Repair decisions</h2><span class="tag">Current setting · {{ setting }}</span></div>
+<div class="grid">
+{% for x in lessons %}{% set r=x.rule %}<article>
+<div class="row"><small>0{{loop.index}} / {{x.case}}</small><span class="tag {{r.status if r}}">{{r.status if r else "no lesson"}}</span></div>
+<h3>{{ {"maps":"Route coordinates","photos":"Photo orientation","reports":"Regional counts"}[x.case] }}</h3>
+<p>{{x.meta.failure}}</p><code>{{x.meta.interface}} · {{x.meta.intent}}</code>
+{% if r %}<table aria-label="{{x.case}} repair matrix"><thead><tr><th>Repair</th><th>Alpha</th><th>Beta</th></tr></thead><tbody>
+{% for action in ["original"]+x.meta.actions|list %}<tr><td>{{action}}</td>{% for env in ["alpha","beta"] %}{% set value=r.matrix.get(env,{}).get(action,"missing") %}<td><span class="tag {{value}}">{{value}}</span></td>{% endfor %}</tr>{% endfor %}
+</tbody></table>
+<div class="mapping"><small>{{"Verified rule" if r.status=="active" else "Withheld"}}</small>
+{% if r.status=="active" %}<p>{{r.probe.operation ~ " " ~ r.probe["values"] if r.probe else "No check needed"}}</p>
+{% for k,v in r.mapping.items() %}<div class="row"><code>{{k}}</code> → <b>{{v}}</b></div>{% endfor %}
+{% else %}<p>{{r.reason}}</p>{% endif %}</div>
+<div class="muted">Revision {{r.revision}} · {{r.source}} · {{r.elapsed_ms|default("—")}} ms</div>
+<details id="{{x.case}}-validation"><summary>Inspect verification</summary>
+{% for check in r.checks %}<p><code>{{check.probe.operation}} {{check.probe["values"]}}</code><br>{{check.reason}} · {{check.median_ms|round(3)}} ms</p>{% endfor %}
+{% for v in r.validation %}<p>{{v.setting}} · {{v.observed or "unsupported"}} → {{v.action or "abstain"}}</p>{% endfor %}
+{% for entry in x.attempts %}<p class="muted">r{{entry.payload.revision}} · {{entry.payload.reason}} · {{entry.created}} UTC</p>{% endfor %}
+<code>right-again retire {{x.case}} {{r.revision}}</code></details>
+<details id="{{x.case}}-history"><summary>Decision history · {{x.decisions|length}}</summary>
+{% for row in x.decisions %}<p>{{row.source}} · {{row.payload.setting}} → {{row.payload.action or row.payload.status}}<br><span class="muted">{{row.created}} UTC</span></p>{% else %}<p>No decisions yet.</p>{% endfor %}</details>
+{% else %}<div class="mapping">Awaiting replay and validation.</div>{% endif %}
+</article>{% endfor %}</div></section>
+<section id="pilot"><h2>First-patch benchmark</h2>
+<div class="panel"><div class="row"><h3>Eight matched groups</h3><span class="tag">{{ "Pilot complete" if summary.complete==32 else "Incomplete pilot" }}</span></div>
+<p class="muted">A · No memory &nbsp; B · Developer note &nbsp; C · Raw evidence &nbsp; D · Evidence and rule</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Task</th><th>Receiver</th>{% for c in "ABCD" %}<th>{{c}}</th>{% endfor %}<th>D vs C</th></tr></thead><tbody>
+{% for g in summary.groups %}<tr><td>{{g.case|title}} · {{g.stage}}</td><td>{{g.host}}</td>
+{% for c in "ABCD" %}{% set cell=g.scores[c] %}<td><span class="tag {{cell.verdict}}">{{cell.verdict|default("pending")}}</span>
+{% if cell %}<br><span class="muted">{{cell.seconds|default("—")}} s · {{cell.tokens if cell.tokens is number else "—"}} tokens · {{cell.tools if cell.tools is number else "—"}} tools</span>{% endif %}</td>{% endfor %}<td>{{g.comparisons.C}}</td></tr>{% endfor %}</tbody></table></div>
+{% set m=summary.comparisons.primary.C %}<p>Primary comparison · {{m.rescue}} rescued · {{m.regression}} regressed · {{m["both pass"]+m["both fail"]}} tied · {{m.missing}} missing</p>
+<span class="muted">Reporting controls are separate. Unavailable usage is displayed as —. Practice runs never count toward this pilot.</span>
+</div></section>
+<section id="events"><h2>Host activity</h2><div class="panel">
+{% for e in events %}<p>{{e.created}} UTC · {{e.source}} · {{e.scope}} · {{e.payload.status}}</p>{% else %}<p>No hook events received. MCP-only sessions provide partial coverage.</p>{% endfor %}</div></section>
+<footer>Right Again · Local evidence only · {{ "Offline snapshot" if offline else "Updates every two seconds" }}</footer>
+</main>
+{% if not offline %}<script>
+let last;
+setInterval(async()=>{try{const response=await fetch('/',{cache:'no-store'});if(!response.ok)return;
+const html=await response.text();if(last&&html!==last){
+const doc=new DOMParser().parseFromString(html,'text/html');
+const open=[...document.querySelectorAll('details[open]')].map(d=>d.id);
+for(const tag of ['main','header'])document.querySelector(tag).replaceWith(doc.querySelector(tag));
+for(const id of open){const el=document.getElementById(id);if(el)el.open=true}
+}last=html}catch{}},2000)
+</script>{% endif %}
+</body></html>

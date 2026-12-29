@@ -1,0 +1,195 @@
+"""Right Again local command line."""
+
+import json
+import sqlite3
+import uuid
+from pathlib import Path
+
+import typer
+
+from right_again.benchmark import folder, freeze, results, summarize
+from right_again.core import CASES, Probe, practice
+from right_again.hosts.config import configure
+from right_again.hosts.config import doctor as diagnose
+from right_again.runner import Unavailable, batch
+from right_again.service import Service
+from right_again.storage import Store
+
+app = typer.Typer(
+    no_args_is_help=True,
+    pretty_exceptions_enable=False,
+    help="Review, replay and share verified corrections.",
+)
+
+
+def output(value):
+    typer.echo(json.dumps(value, indent=2))
+
+
+def registered(case):
+    if case not in CASES:
+        raise typer.BadParameter("choose maps, photos or reports")
+    return case
+
+
+def check(value, options):
+    if value not in options:
+        raise typer.BadParameter("choose one of " + ", ".join(options))
+    return value
+
+
+@app.command()
+def bind(setting: str = "alpha", link: str | None = None):
+    """Bind this exact directory or switch its fixture setting."""
+    output(
+        {
+            "project": Store().bind(check(setting, ["alpha", "beta", "unknown"]), link),
+            "setting": setting,
+        }
+    )
+
+
+@app.command()
+def setup(host: str, apply: bool = False, remove: bool = False):
+    """Preview host configuration. Apply or remove with --apply."""
+    s = Store()
+    s.binding()
+    output(configure(s.root, check(host, ["codex", "antigravity"]), remove, apply))
+
+
+@app.command()
+def doctor():
+    """Show available binaries, scope and actual observed events."""
+    output(diagnose(Store()))
+
+
+@app.command()
+def correct(case: str, action: str):
+    """Add a developer proposal without granting it a verdict."""
+    registered(case)
+    output(Service(Store(), "developer").submit(case, CASES[case].intent, action, uuid.uuid4().hex))
+
+
+@app.command()
+def teach(case: str, operation: str, values: list[int] | None = None):
+    """Try a developer-supplied diagnostic on the registered fixtures."""
+    probe = Probe(operation=operation, values=values or [])
+    output(Service(Store(), "developer").train(registered(case), [probe], uuid.uuid4().hex))
+
+
+@app.command()
+def recall(case: str):
+    """Run the selected check and return a recommendation or abstention."""
+    output(Service(Store(), "developer").recall(registered(case)))
+
+
+@app.command()
+def retire(case: str, revision: int):
+    """Deactivate the named revision while retaining its evidence."""
+    output(
+        Service(Store(), "developer").revise(
+            registered(case), "retired", "developer retired", revision
+        )
+    )
+
+
+@app.command()
+def verify(case: str, action: str, run_id: str = ""):
+    """Exercise a registered repair in the current environment."""
+    store = Store()
+    setting = store.binding()[1]
+    registered(case)
+    if setting == "unknown":
+        raise typer.BadParameter("unsupported environment")
+    if run_id:
+        result = Service(store, "developer").outcome(run_id, action, uuid.uuid4().hex)
+        verdict = result["verdict"]
+    else:
+        verdict = batch(case, [action], [], 59, [setting])["matrix"][setting][action]
+    typer.echo(f"{case} RA_RESULT={verdict} RA_RUN={run_id}")
+    if verdict != "pass":
+        raise typer.Exit(1)
+
+
+@app.command()
+def demo(case: str = "all", export: Path | None = None):
+    """Replay real practice fixtures in an isolated store without model calls."""
+    s = Store()
+    practice_store = Store(s.root, s.home / "practice")
+    practice_store.bind()
+    svc = Service(practice_store, "practice")
+    for name in CASES if case == "all" else [registered(case)]:
+        rule = svc.train(name, practice(name), uuid.uuid4().hex)
+        if rule["status"] != "active":
+            output(rule)
+            raise typer.Exit(1)
+        typer.echo(f"{name} | {rule['status']} | {rule['elapsed_ms']} ms")
+        for setting in ("alpha", "beta", "alpha", "unknown"):
+            practice_store.bind(setting)
+            result = svc.recall(name)
+            typer.echo(f"  {setting:8} {result.get('action') or result['status']}")
+    practice_store.bind()
+    if export:
+        from right_again.viewer import render
+
+        export.write_text(render(practice_store, offline=True), encoding="utf8")
+        typer.echo(f"Saved offline replay to {export}")
+    typer.echo("Open the practice dashboard with right-again view --practice")
+
+
+@app.command()
+def view(practice: bool = False, port: int = 8765):
+    """Serve a loopback-only read-only trace viewer."""
+    from right_again.viewer import serve
+
+    s = Store()
+    serve(Store(s.root, s.home / "practice") if practice else s, port)
+
+
+@app.command()
+def export(path: Path, write: bool = False):
+    """Preview a sanitized offline replay, or save it with --write."""
+    from right_again.viewer import render
+
+    content = render(Store(), offline=True)
+    if write:
+        with path.open("x", encoding="utf8") as handle:
+            handle.write(content)
+    else:
+        typer.echo(content)
+
+
+@app.command()
+def pilot(codex: str, gemini: str, commit: str, practice: bool = False):
+    """Lock immutable evaluation inputs after validating the teaching sources."""
+    output(
+        {"folder": str(freeze(Store(), {"codex": codex, "antigravity": gemini}, commit, practice))}
+    )
+
+
+@app.command()
+def scores():
+    """Report matched results with missing cells preserved."""
+    output(summarize(results(folder(Store()) / "live")))
+
+
+@app.command()
+def purge(confirm: str):
+    """Delete this project journal and all linked bindings by exact ID."""
+    store = Store()
+    if confirm != store.binding()[0]:
+        raise typer.BadParameter("supply the exact project ID")
+    store.purge()
+    typer.echo("Removed local lessons and bindings. Separate pilot files are preserved.")
+
+
+def main():
+    try:
+        app()
+    except (ValueError, Unavailable, sqlite3.Error, OSError) as exc:
+        typer.echo(f"Right Again unavailable: {exc}", err=True)
+        raise SystemExit(2) from None
+
+
+if __name__ == "__main__":
+    main()
