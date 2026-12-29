@@ -142,7 +142,11 @@ class Store:
                 before = previous["revision"] if previous else 0
                 if expected != before:
                     raise ValueError("concurrent revision, refresh first")
-                payload.update(revision=before + 1, predecessor=before or None, source=source)
+                count = db.execute(
+                    "SELECT COUNT(*) FROM journal WHERE project=? AND scope=? AND kind='lesson'",
+                    (project, scope),
+                ).fetchone()[0]
+                payload.update(revision=count + 1, predecessor=before or None, source=source)
             seq = db.execute(
                 """INSERT INTO journal(project,kind,scope,source,uid,payload)
                VALUES(?,?,?,?,?,?)""",

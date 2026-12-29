@@ -50,7 +50,7 @@ def capture(store, host, event):
         return hashlib.sha256(str(value).encode()).hexdigest()[:24]
 
     uid = digest([host, session, call])
-    run = re.search(r"\bRA_RUN=(decision-[a-f0-9]{16,32})\b", text)
+    run = re.search(r"\bRA_RUN=(decision-[a-zA-Z0-9_-]{1,64})\b", text)
     data = {
         "event_id": uid,
         "session": digest(session),
@@ -69,11 +69,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", choices=["codex", "antigravity"], required=True)
     parser.add_argument("--root", default=".")
+    parser.add_argument("--home")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(262145)
         if len(raw) <= 262144:
-            capture(Store(args.root), args.host, json.loads(raw))
+            capture(Store(args.root, args.home), args.host, json.loads(raw))
     except (sqlite3.Error, ValueError, OSError, AttributeError, TypeError, RecursionError):
         pass
     print("{}")

@@ -3,7 +3,7 @@
 import secrets
 import uuid
 
-from right_again.core import CASES, Probe, recommend
+from right_again.core import CASES, VERSION, Probe, recommend
 from right_again.runner import Unavailable, batch, learn, observe
 
 
@@ -15,6 +15,20 @@ class Service:
     def submit(self, case, intent, action, uid):
         if intent != CASES[case].intent or action not in CASES[case].actions:
             raise ValueError("unregistered action or conflicting intent")
+        if existing := self.store.lookup(uid):
+            return existing
+        if self.source == "developer":
+            head = self.store.head(case)
+            _, setting = self.store.binding()
+            if head and head["status"] == "active" and setting != "unknown":
+                current = self.recall(case)
+                if current.get("action") and current["action"] != action:
+                    self.revise(
+                        case,
+                        "suspended",
+                        "developer disputes " + setting + " recommendation",
+                        head["revision"],
+                    )
         return self.store.record(
             "proposal",
             case,
@@ -41,6 +55,18 @@ class Service:
         if existing := self.store.lookup(uid):
             return existing
         head = self.store.head(case)
+        if (
+            head
+            and head["status"] in ("suspended", "retired")
+            and self.source not in ("practice", "developer")
+        ):
+            return self.store.record(
+                "inconclusive",
+                case,
+                self.source,
+                {"status": "pending", "reason": "developer review required"},
+                uid,
+            )
         before = head["revision"] if head else 0
         if len(probes) > 5 or any(
             p.operation not in (CASES[case].operation, "label") for p in probes
@@ -72,13 +98,19 @@ class Service:
             return existing
         rule = self.store.head(case)
         _, setting = self.store.binding()
-        if not rule or rule["status"] != "active" or setting == "unknown":
-            return recommend(rule, None, False)
-        try:
-            observation = observe(case, rule["probe"], setting)
-        except Unavailable:
-            return {"status": "abstained", "reason": "check unavailable"}
-        result = recommend(rule, observation)
+        if (
+            not rule
+            or rule["status"] != "active"
+            or setting == "unknown"
+            or rule["version"] != VERSION
+        ):
+            result = recommend(rule, None, False)
+        else:
+            try:
+                observation = observe(case, rule["probe"], setting)
+                result = recommend(rule, observation)
+            except Unavailable:
+                result = {"status": "abstained", "reason": "check unavailable"}
         return self.store.record(
             "decision", case, self.source, dict(result, run_id=uid, setting=setting), uid
         )
@@ -92,6 +124,8 @@ class Service:
         if not run:
             raise ValueError("unknown run")
         case, data = run["scope"], run["payload"]
+        if data["status"] != "verified":
+            raise ValueError("no recommendation to verify")
         if artifact not in CASES[case].actions:
             raise ValueError("only registered patch references can run")
         setting = data["setting"]

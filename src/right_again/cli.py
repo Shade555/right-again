@@ -94,6 +94,25 @@ def retire(case: str, revision: int):
 
 
 @app.command()
+def check_fixture(case: str, action: str, setting: str):
+    """Run one registered fixture without opening or modifying a project database."""
+    registered(case)
+    check(setting, ["alpha", "beta"])
+    check(action, ["original", *CASES[case].actions])
+    if case == "reports":
+        verdict = batch(case, [action], [], 59, [setting])["matrix"][setting][action]
+    else:
+        # Host shell smoke test only. A read-only host cannot create a temp directory.
+        # All lesson admission and scoring still go through the isolated worker.
+        from right_again.runner.worker import verify as fixture_verify
+
+        verdict = "pass" if fixture_verify(case, setting, action, 59) else "fail"
+    typer.echo(f"{case} RA_RESULT={verdict}")
+    if verdict != "pass":
+        raise typer.Exit(1)
+
+
+@app.command()
 def verify(case: str, action: str, run_id: str = ""):
     """Exercise a registered repair in the current environment."""
     store = Store()

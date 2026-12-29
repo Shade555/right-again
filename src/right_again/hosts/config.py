@@ -11,6 +11,7 @@ from pathlib import Path
 import tomlkit
 
 from right_again import __version__
+from right_again.storage import Store
 
 
 def binary(name):
@@ -29,6 +30,7 @@ def agy():
 def configure(root, host, remove=False, apply=False):
     root = Path(root).resolve()
     folder = root / (".codex" if host == "codex" else ".agents")
+    args = ["--host", host, "--root", str(root), "--home", str(Store(root).home)]
     hook = folder / "hooks.json"
     if folder.is_symlink() or hook.is_symlink() or folder.resolve().parent != root:
         raise ValueError("unsafe config path")
@@ -38,9 +40,7 @@ def configure(root, host, remove=False, apply=False):
         "hooks": [
             {
                 "type": "command",
-                "command": command(
-                    [binary("right-again-hook"), "--host", host, "--root", str(root)]
-                ),
+                "command": command([binary("right-again-hook"), *args]),
                 "timeout": 5,
             }
         ],
@@ -59,7 +59,7 @@ def configure(root, host, remove=False, apply=False):
             raise ValueError("unsafe config path")
         doc = tomlkit.parse(path.read_text("utf8")) if path.exists() else tomlkit.document()
         servers = doc.setdefault("mcp_servers", {})
-        mcp = {"command": binary("right-again-mcp"), "args": ["--host", host, "--root", str(root)]}
+        mcp = {"command": binary("right-again-mcp"), "args": args}
         if "right_again" in servers and servers["right_again"] != mcp:
             raise ValueError("name already registered with different settings")
         if remove:
@@ -80,7 +80,7 @@ def configure(root, host, remove=False, apply=False):
             raise ValueError("unsafe config path")
         doc = json.loads(path.read_text("utf8")) if path.exists() else {}
         servers = doc.setdefault("mcpServers", {})
-        mcp = {"command": binary("right-again-mcp"), "args": ["--host", host, "--root", str(root)]}
+        mcp = {"command": binary("right-again-mcp"), "args": args}
         if "right_again" in servers and servers["right_again"] != mcp:
             raise ValueError("name already registered with different settings")
         if remove:

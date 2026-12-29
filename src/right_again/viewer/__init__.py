@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from right_again.benchmark import folder, results, summarize
+from right_again.benchmark import EXPRESSIONS, folder, results, summarize
 from right_again.core import CASES
 from right_again.storage import Store
 
@@ -32,6 +32,8 @@ def render(store, offline=False):
                 "latest": latest,
                 "attempts": attempts,
                 "decisions": decisions,
+                "expressions": EXPRESSIONS[case],
+                "outcomes": store.history("outcome", case, 4),
             }
         )
     rows = results(folder(store) / "live")
@@ -39,7 +41,7 @@ def render(store, offline=False):
     practice = store.home.name == "practice"
     return templates.get_template("index.html").render(
         lessons=lessons,
-        project=project[:8],
+        project="snapshot" if offline else project[:8],
         setting=setting,
         offline=offline,
         events=store.history("event", limit=5),

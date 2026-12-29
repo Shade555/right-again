@@ -30,6 +30,14 @@ details{border-top:1px solid var(--line);padding:13px 0 0;margin-top:10px}detail
 .panel>p{margin:8px 0 15px}.panel .tag{white-space:nowrap}.num{font-variant-numeric:tabular-nums}
 @media(max-width:960px){.grid{grid-template-columns:1fr}.hero{padding:28px 0}.stats div{padding-left:12px}article>p{min-height:0}.grid{gap:0}}
 @media(max-width:560px){article,.panel{padding:14px}.row{gap:9px}h2{font-size:30px}.stats{margin-top:10px}nav{font-size:13px}td{font-size:13px}.mapping{margin:12px 0}}
+.scenario{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:17px}
+.scenario label{padding:6px 13px;border:1px solid #b3c4be;border-radius:18px;color:#264e45;background:white;font-weight:600;cursor:pointer;font-size:13px}
+.scenario input{position:absolute;opacity:0}
+.scenario input:focus-visible+label{outline:3px solid #d69428;outline-offset:2px}
+.scenario input:checked+label{background:#195a4d;color:white;border-color:#195a4d}
+.sample{display:none;background:#eff4f8;padding:10px;margin-bottom:12px;border-radius:8px}
+section:has(#alpha:checked) .alpha,section:has(#beta:checked) .beta,section:has(#unknown:checked) .unknown{display:block}
+.sample b{font-size:18px;display:block}.sample small{color:#47666f}.patch{margin:6px 0;border-left:3px solid #80ad9c;padding-left:8px}
 </style></head>
 <body>
 <header><div class="bar"><div class="brand"><span class="mark"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1 0 6M5 4v5h5m-2 3 3 3 5-6" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Right Again</div><nav><a href="#lessons">Lessons</a><a href="#pilot">Benchmark</a><a href="#events">Activity</a></nav></div>
@@ -38,6 +46,8 @@ details{border-top:1px solid var(--line);padding:13px 0 0;margin-top:10px}detail
 <div class="stats"><div><strong>{{ verified }} / 3</strong>Verified lessons</div><div><strong>{{summary.complete}} / 32</strong>Scored sessions</div></div></div></header>
 <main>
 <section id="lessons"><div class="row"><h2>Repair decisions</h2><span class="tag">Current setting · {{ setting }}</span></div>
+<div class="scenario"><span class="muted">Replay validation</span>
+{% for k,t in [('alpha','Initial'),('beta','Switched'),('unknown','Unsupported')] %}<input id="{{k}}" name="scenario" type="radio" {{"checked" if loop.first}}><label for="{{k}}">{{t}}</label>{% endfor %}</div>
 <div class="grid">
 {% for x in lessons %}{% set r=x.rule %}<article>
 <div class="row"><small>0{{loop.index}} / {{x.case}}</small><span class="tag {{r.status if r}}">{{r.status if r else "no lesson"}}</span></div>
@@ -50,11 +60,17 @@ details{border-top:1px solid var(--line);padding:13px 0 0;margin-top:10px}detail
 {% if r.status=="active" %}<p>{{r.probe.operation ~ " " ~ r.probe["values"] if r.probe else "No check needed"}}</p>
 {% for k,v in r.mapping.items() %}<div class="row"><code>{{k}}</code> → <b>{{v}}</b></div>{% endfor %}
 {% else %}<p>{{r.reason}}</p>{% endif %}</div>
+{% if r.status=="active" %}{% for v in r.validation %}
+<div class="sample {{v.setting}}"><small>{{v.setting}} · {{v.observed or "unsupported contract"}}</small><b>{{v.action or "Abstain"}}</b>
+{% if v.action %}<code>{{x.expressions[v.action]}}</code>{% else %}<span class="muted">No verified action for this setting.</span>{% endif %}</div>
+{% endfor %}{% endif %}
 <div class="muted">Revision {{r.revision}} · {{r.source}} · {{r.elapsed_ms|default("—")}} ms</div>
+{% if x.latest and x.latest.payload.revision==r.revision and r.status=="active" %}<p class="muted">Last recall · {{x.latest.source}} used {{x.latest.payload.observation}} → {{x.latest.payload.action or "abstain"}}</p>{% endif %}
 <details id="{{x.case}}-validation"><summary>Inspect verification</summary>
 {% for check in r.checks %}<p><code>{{check.probe.operation}} {{check.probe["values"]}}</code><br>{{check.reason}} · {{check.median_ms|round(3)}} ms</p>{% endfor %}
 {% for v in r.validation %}<p>{{v.setting}} · {{v.observed or "unsupported"}} → {{v.action or "abstain"}}</p>{% endfor %}
 {% for entry in x.attempts %}<p class="muted">r{{entry.payload.revision}} · {{entry.payload.reason}} · {{entry.created}} UTC</p>{% endfor %}
+{% for action,code in x.expressions.items() %}<div class="patch">{{action}}<br><code>{{code}}</code></div>{% endfor %}
 <code>right-again retire {{x.case}} {{r.revision}}</code></details>
 <details id="{{x.case}}-history"><summary>Decision history · {{x.decisions|length}}</summary>
 {% for row in x.decisions %}<p>{{row.source}} · {{row.payload.setting}} → {{row.payload.action or row.payload.status}}<br><span class="muted">{{row.created}} UTC</span></p>{% else %}<p>No decisions yet.</p>{% endfor %}</details>
@@ -66,7 +82,8 @@ details{border-top:1px solid var(--line);padding:13px 0 0;margin-top:10px}detail
 <div class="scroll" tabindex="0"><table><thead><tr><th>Task</th><th>Receiver</th>{% for c in "ABCD" %}<th>{{c}}</th>{% endfor %}<th>D vs C</th></tr></thead><tbody>
 {% for g in summary.groups %}<tr><td>{{g.case|title}} · {{g.stage}}</td><td>{{g.host}}</td>
 {% for c in "ABCD" %}{% set cell=g.scores[c] %}<td><span class="tag {{cell.verdict}}">{{cell.verdict|default("pending")}}</span>
-{% if cell %}<br><span class="muted">{{cell.seconds|default("—")}} s · {{cell.tokens if cell.tokens is number else "—"}} tokens · {{cell.tools if cell.tools is number else "—"}} tools</span>{% endif %}</td>{% endfor %}<td>{{g.comparisons.C}}</td></tr>{% endfor %}</tbody></table></div>
+{% if cell %}<br><span class="muted">{{cell.seconds|default("—")}} s · {{cell.tokens if cell.tokens is number else "—"}} tokens · {{cell.tools if cell.tools is number else "—"}} tools</span>
+<details id="{{g.id}}-{{c}}"><summary>Patch</summary><code>{{cell.patch or cell.reason or "No supported expression"}}</code></details>{% endif %}</td>{% endfor %}<td>{{g.comparisons.C}}</td></tr>{% endfor %}</tbody></table></div>
 {% set m=summary.comparisons.primary.C %}<p>Primary comparison · {{m.rescue}} rescued · {{m.regression}} regressed · {{m["both pass"]+m["both fail"]}} tied · {{m.missing}} missing</p>
 <span class="muted">Reporting controls are separate. Unavailable usage is displayed as —. Practice runs never count toward this pilot.</span>
 </div></section>
@@ -80,7 +97,9 @@ setInterval(async()=>{try{const response=await fetch('/',{cache:'no-store'});if(
 const html=await response.text();if(last&&html!==last){
 const doc=new DOMParser().parseFromString(html,'text/html');
 const open=[...document.querySelectorAll('details[open]')].map(d=>d.id);
+const scenario=document.querySelector('input:checked').id;
 for(const tag of ['main','header'])document.querySelector(tag).replaceWith(doc.querySelector(tag));
+document.getElementById(scenario).checked=true;
 for(const id of open){const el=document.getElementById(id);if(el)el.open=true}
 }last=html}catch{}},2000)
 </script>{% endif %}

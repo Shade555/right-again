@@ -1,0 +1,37 @@
+name: Reproduce Right Again
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.25"
+      - run: uv sync --locked
+      - run: uv sync --locked --project examples/pandas2
+      - run: uv sync --locked --project examples/pandas3
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked pytest -q
+      - run: uv run --locked right-again demo --export practice.html
+      - run: uv build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: practice-${{ matrix.os }}
+          path: |
+            practice.html
+            dist/*.whl
+          if-no-files-found: error
