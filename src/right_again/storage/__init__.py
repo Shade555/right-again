@@ -107,12 +107,28 @@ class Store:
             )
             return [dict(dict(row), payload=json.loads(row["payload"])) for row in rows]
 
-    def lookup(self, uid):
+    def entry(self, uid, *, scope=None, kinds=None, source=None):
+        """Resolve an ID only within the current project and expected request scope."""
         with self.db() as db:
             row = db.execute(
-                "SELECT payload FROM journal WHERE project=? AND uid=?", (self.binding(db)[0], uid)
+                "SELECT scope,kind,source,payload FROM journal WHERE project=? AND uid=?",
+                (self.binding(db)[0], uid),
             ).fetchone()
-            return json.loads(row[0]) if row else None
+            if not row:
+                return None
+            if (
+                (scope is not None and row["scope"] != scope)
+                or (kinds is not None and row["kind"] not in kinds)
+                or (source is not None and row["source"] != source)
+            ):
+                raise ValueError(
+                    "request ID already used for a different task, operation or client"
+                )
+            return dict(dict(row), payload=json.loads(row["payload"]))
+
+    def lookup(self, uid, **filters):
+        row = self.entry(uid, **filters)
+        return row["payload"] if row else None
 
     def head(self, scope, db=None):
         if db is None:
@@ -130,13 +146,20 @@ class Store:
         with self.db(True) as db:
             project = self.binding(db)[0]
             row = db.execute(
-                "SELECT kind,scope,payload FROM journal WHERE project=? AND uid=?", (project, uid)
+                "SELECT kind,scope,source,payload FROM journal WHERE project=? AND uid=?",
+                (project, uid),
             ).fetchone()
             if row:
-                if tuple(row[:2]) != (kind, scope):
+                if tuple(row[:3]) != (kind, scope, source):
                     raise ValueError("request already used")
-                return json.loads(row[2])
+                return json.loads(row["payload"])
             payload = dict(data)
+            if kind == "decision":
+                current = self.head(scope, db)
+                if self.binding(db)[1] != payload["setting"] or (
+                    expected is not None and expected != (current["revision"] if current else 0)
+                ):
+                    raise ValueError("lesson or setting changed during recall, retry with a new ID")
             if kind == "lesson":
                 previous = self.head(scope, db)
                 before = previous["revision"] if previous else 0

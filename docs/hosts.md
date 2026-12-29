@@ -38,7 +38,20 @@ Each invocation opens a fresh fixture directory linked to the same store. The te
 | recall_lesson | Resolve a registered interface and intent |
 | report_outcome | Independently verify a registered implementation |
 
-For writes, use a fresh request ID per operation. Reuse it only for a retry. A host without hook approval can still use MCP. A missing hook means partial event coverage. The CLI doctor separates executable visibility, workspace binding and observed journal activity.
+For writes, use a fresh request ID per operation. Reuse it only for a retry by the same client on the same case. Pass the entire returned `decision-...` ID to `report_outcome`. A stale decision or an ID used by a different task, operation or client is rejected. Start a new recall when the setting or lesson changes.
+
+A host without hook approval can still use MCP. A missing hook means partial event coverage. The CLI doctor separates executable visibility, workspace binding and observed journal activity.
+
+### Verify native delivery
+
+After reviewing and enabling the workspace hook in the host, run the relevant check from the bound project. Each command spends one live client session and uses the existing project configuration. Neither command changes the registered setting or supplies a replacement hook.
+
+```sh
+uv run python benchmark/hooks.py codex gpt-6-luna
+uv run python benchmark/hooks.py antigravity gemini-helium-low
+```
+
+The expected result is exactly one pass and one assertion failure. The second fixture is deliberately wrong. Two correct shell exit codes alone do not establish that the hook observed them.
 
 ## Re-run the pilot
 

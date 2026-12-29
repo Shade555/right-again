@@ -108,3 +108,15 @@ The primary comparison is favorable against C and tied against A.
 The output grammar is intentionally small. Correct implementations
 outside it can fail. There is one sample per condition, only six primary
 pairs, simulated human corrections, and no evidence of broad model gains.
+
+## Post-pilot review · Request handling
+
+A maximum-length request ID produced a prefixed decision ID that the
+verification tool rejected. The stdio integration test now sends a
+64-character request ID through recall and verifies the resulting patch.
+The journal checks case, operation and client before returning cached
+results. Regression tests cover an environment switch, withdrawal during
+a check and accidental reuse of an outcome ID. The native smoke test
+now checks the installed hook without writing configuration or changing
+the selected environment. These edits leave the pilot tag, scoring rules
+and 32 recorded first responses intact.

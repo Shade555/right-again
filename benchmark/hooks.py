@@ -14,8 +14,8 @@ from right_again.storage import Store
 
 def run(host, model):
     store = Store()
-    store.bind("alpha")
-    config = configure(Path.cwd(), host, apply=True)
+    store.binding()
+    configure(Path.cwd(), host)
     commands = [
         command([binary("right-again"), "check-fixture", "maps", action, "alpha"])
         for action in ("keep", "swap")
@@ -40,10 +40,6 @@ def run(host, model):
             model,
             "-c",
             'model_reasoning_effort="low"',
-            "-c",
-            'hooks.PostToolUse=[{matcher="Bash",hooks=[{type="command",timeout=5,command='
-            + json.dumps(config["hook"]["hooks"][0]["command"])
-            + "}]}]",
             "-",
         ]
     else:

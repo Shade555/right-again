@@ -50,7 +50,8 @@ def capture(store, host, event):
         return hashlib.sha256(str(value).encode()).hexdigest()[:24]
 
     uid = digest([host, session, call])
-    run = re.search(r"\bRA_RUN=(decision-[a-zA-Z0-9_-]{1,64})\b", text)
+    run = re.search(r"\bRA_RUN=(decision-[a-zA-Z0-9_-]{1,64})(?![a-zA-Z0-9_-])", text)
+    linked = store.entry(run[1]) if run else None
     data = {
         "event_id": uid,
         "session": digest(session),
@@ -59,7 +60,9 @@ def capture(store, host, event):
         "fixture": scope,
         "status": status,
         "assertion": CASES[scope].intent if scope in CASES else None,
-        "run_id": run[1] if run and store.lookup(run[1]) else None,
+        "run_id": run[1]
+        if linked and linked["scope"] == scope and linked["kind"] == "decision"
+        else None,
         "verified": False,
     }
     return store.record("event", scope, host, data, uid)

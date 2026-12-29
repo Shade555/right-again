@@ -12,10 +12,13 @@ class Service:
         self.store = store
         self.source = source
 
+    def _retry(self, uid, case, *kinds):
+        return self.store.lookup(uid, scope=case, kinds=kinds, source=self.source)
+
     def submit(self, case, intent, action, uid):
         if intent != CASES[case].intent or action not in CASES[case].actions:
             raise ValueError("unregistered action or conflicting intent")
-        if existing := self.store.lookup(uid):
+        if existing := self._retry(uid, case, "proposal"):
             return existing
         if self.source == "developer":
             head = self.store.head(case)
@@ -46,13 +49,13 @@ class Service:
             or not set(fixtures) <= {"alpha", "beta"}
         ):
             raise ValueError("choose registered discovery fixtures and actions")
-        if existing := self.store.lookup(uid):
+        if existing := self._retry(uid, case, "replay"):
             return existing
         evidence = batch(case, actions, [], settings=fixtures)
         return self.store.record("replay", case, self.source, dict(evidence, evidence_id=uid), uid)
 
     def train(self, case, probes, uid):
-        if existing := self.store.lookup(uid):
+        if existing := self._retry(uid, case, "lesson", "inconclusive"):
             return existing
         head = self.store.head(case)
         if (
@@ -94,10 +97,20 @@ class Service:
 
     def recall(self, case, uid=None):
         uid = uid or uuid.uuid4().hex
-        if existing := self.store.lookup(uid):
-            return existing
         rule = self.store.head(case)
         _, setting = self.store.binding()
+        if existing := self._retry(uid, case, "decision"):
+            if existing["setting"] != setting or (
+                existing["status"] == "verified"
+                and (
+                    not rule
+                    or rule["revision"] != existing["revision"]
+                    or rule["status"] != "active"
+                    or rule["version"] != VERSION
+                )
+            ):
+                raise ValueError("stale decision, retry with a new ID")
+            return existing
         if (
             not rule
             or rule["status"] != "active"
@@ -112,18 +125,23 @@ class Service:
             except Unavailable:
                 result = {"status": "abstained", "reason": "check unavailable"}
         return self.store.record(
-            "decision", case, self.source, dict(result, run_id=uid, setting=setting), uid
+            "decision",
+            case,
+            self.source,
+            dict(result, run_id=uid, setting=setting),
+            uid,
+            expected=rule["revision"] if rule else 0,
         )
 
     def outcome(self, run_id, artifact, uid):
-        if existing := self.store.lookup(uid):
-            return existing
-        run = next(
-            (x for x in self.store.history("decision", limit=-1) if x["uid"] == run_id), None
-        )
+        run = self.store.entry(run_id, kinds=("decision",))
         if not run:
             raise ValueError("unknown run")
         case, data = run["scope"], run["payload"]
+        if existing := self._retry(uid, case, "outcome"):
+            if existing["run_id"] != run_id or existing["artifact"] != artifact:
+                raise ValueError("outcome ID already used for another patch")
+            return existing
         if data["status"] != "verified":
             raise ValueError("no recommendation to verify")
         if artifact not in CASES[case].actions:
@@ -149,7 +167,7 @@ class Service:
         )
 
     def evaluate(self, case, operation, values, uid):
-        if existing := self.store.lookup(uid):
+        if existing := self._retry(uid, case, "lesson", "inconclusive"):
             return existing
         candidate = Probe(operation=operation, values=values)
         previous = self.store.history("lesson", case, 1)

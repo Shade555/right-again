@@ -13,6 +13,7 @@ from right_again.service import Service
 from right_again.storage import Store
 
 ID = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
+RunID = Annotated[str, Field(pattern=r"^decision-[a-zA-Z0-9_-]{1,64}$")]
 Action = Literal["original", "keep", "swap", "orient", "observed", "include_all"]
 
 
@@ -76,7 +77,7 @@ def server(store, host):
         return {"status": "abstained", "reason": "unknown scope"}
 
     @mcp.tool()
-    def report_outcome(run_id: ID, artifact_ref: Action, request_id: ID) -> dict[str, object]:
+    def report_outcome(run_id: RunID, artifact_ref: Action, request_id: ID) -> dict[str, object]:
         """Verify a reviewed implementation independently. Verdicts cannot be submitted."""
         return safe(service.outcome, run_id, artifact_ref, "outcome-" + request_id)
 

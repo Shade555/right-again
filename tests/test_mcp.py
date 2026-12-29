@@ -39,7 +39,16 @@ def test_restart_across_two_stdio_servers(tmp_path):
         invoke(
             "antigravity",
             "recall_lesson",
-            dict(interface="projected_pin", intent="longitude_first", request_id="read"),
+            dict(interface="projected_pin", intent="longitude_first", request_id="r" * 64),
         )
     )
     assert recall["action"] == "swap"
+    assert recall["run_id"] == "decision-" + "r" * 64
+    outcome = asyncio.run(
+        invoke(
+            "antigravity",
+            "report_outcome",
+            {"run_id": recall["run_id"], "artifact_ref": "swap", "request_id": "outcome"},
+        )
+    )
+    assert outcome["verdict"] == "pass"

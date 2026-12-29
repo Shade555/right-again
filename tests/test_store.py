@@ -122,3 +122,66 @@ def test_contradiction(store, monkeypatch):
     )
     assert service.outcome(run["run_id"], "keep", "result")["verdict"] == "fail"
     assert store.head("maps")["status"] == "suspended"
+
+
+def test_request_ids_cannot_cross_task_client_or_operation(store):
+    s = Service(store, "codex")
+    first = s.recall("maps", "decision-a")
+    assert first == s.recall("maps", "decision-a")
+    with pytest.raises(ValueError, match="already used"):
+        s.recall("photos", "decision-a")
+    with pytest.raises(ValueError, match="already used"):
+        Service(store, "antigravity").recall("maps", "decision-a")
+    with pytest.raises(ValueError, match="already used"):
+        s.submit("maps", "longitude_first", "keep", "decision-a")
+    assert len(store.history()) == 1
+
+
+def test_recall_cannot_outlive_contract(store, monkeypatch):
+    s = Service(store, "codex")
+    store.record(
+        "lesson",
+        "maps",
+        "codex",
+        {"status": "active", "mapping": {"common": "keep"}, "version": "1", "probe": None},
+        expected=0,
+    )
+    decision = s.recall("maps", "first")
+    assert decision["action"] == "keep"
+    store.bind("beta")
+    with pytest.raises(ValueError, match="stale decision"):
+        s.recall("maps", "first")
+    store.bind("alpha")
+
+    def change_during_probe(*_):
+        s.revise("maps", "retired", "developer retired", 1)
+        return "common"
+
+    monkeypatch.setattr("right_again.service.observe", change_during_probe)
+    with pytest.raises(ValueError, match="changed during recall"):
+        s.recall("maps", "second")
+    assert store.lookup("second") is None
+    with pytest.raises(ValueError, match="stale decision"):
+        s.recall("maps", "first")
+
+
+def test_outcome_retry_is_bound_to_one_patch(store, monkeypatch):
+    s = Service(store, "codex")
+    store.record(
+        "lesson",
+        "maps",
+        "codex",
+        {"status": "active", "mapping": {"common": "keep"}, "version": "1", "probe": None},
+        expected=0,
+    )
+    s.recall("maps", "r1")
+    s.recall("maps", "r2")
+    monkeypatch.setattr(
+        "right_again.service.batch", lambda *args: {"matrix": {"alpha": {"keep": "pass"}}}
+    )
+    r = s.outcome("r1", "keep", "o")
+    assert s.outcome("r1", "keep", "o") == r
+    with pytest.raises(ValueError, match="another patch"):
+        s.outcome("r2", "keep", "o")
+    with pytest.raises(ValueError, match="another patch"):
+        s.outcome("r1", "swap", "o")
