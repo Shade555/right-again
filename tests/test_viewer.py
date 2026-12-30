@@ -1,4 +1,6 @@
-from fastapi.testclient import TestClient
+import asyncio
+
+import httpx
 
 from right_again.benchmark import parse_patch
 from right_again.storage import Store
@@ -11,9 +13,16 @@ def test_viewer(tmp_path):
     store = Store(root, tmp_path / "db")
     store.bind()
     store.record("event", "maps", "codex", {"status": "<script>oops</script>"})
-    client = TestClient(create_app(store))
-    assert client.get("/").status_code == 200
-    assert client.post("/").status_code == 405
+
+    async def check_routes():
+        transport = httpx.ASGITransport(app=create_app(store))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/")
+            assert response.status_code == 200
+            assert response.headers["cache-control"] == "no-store"
+            assert (await client.post("/")).status_code == 405
+
+    asyncio.run(check_routes())
     page = render(store, True)
     assert "0 / 32" in page and "Awaiting replay" in page and "&lt;script&gt;" in page
     assert "<script>" not in page and str(tmp_path) not in page

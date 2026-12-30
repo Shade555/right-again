@@ -45,6 +45,27 @@ section:has(#alpha:checked) .alpha,section:has(#beta:checked) .beta,section:has(
 <h1>Evidence desk</h1><p>Which fix still works when the environment changes?</p></div>
 <div class="stats"><div><strong>{{ verified }} / 3</strong>Verified lessons</div><div><strong>{{summary.complete}} / 32</strong>Scored sessions</div></div></div></header>
 <main>
+{% if calibration %}
+<section id="imports">
+<div class="row"><h2>Partner delivery</h2>
+<span class="tag {{ delivery.status }}">{{ delivery.status|title }} · Revision {{ calibration.revision }}</span></div>
+<div class="panel">
+{% if delivery.status == "verified" %}
+<small>{{ delivery.rows }} incoming rows · {{ calibration.profiles|length }} certified formats</small>
+<h3>{{ "Review changes to partner.toml" if delivery.changes else "Import settings match this delivery" }}</h3>
+<table><thead><tr><th>Setting</th><th>Verified value</th><th>Decision</th></tr></thead><tbody>
+{% for k,v in delivery.profile.items() %}
+<tr><td><code>{{ k }}</code></td><td><code>{{ v }}</code></td><td>
+{% if k in delivery.changes %}<span class="tag pending">Change</span>{% else %}<span class="tag active">Keep</span>{% endif %}
+</td></tr>{% endfor %}
+</tbody></table>
+<p class="muted">Only one certified interpretation fits the batch. This viewer leaves the file untouched.</p>
+{% else %}
+<h3>Hold this delivery for review</h3>
+<p>{{ delivery.reason|capitalize }}. Keep the current settings until the conflict is resolved.</p>
+{% endif %}
+</div></section>
+{% endif %}
 <section id="lessons"><div class="row"><h2>Repair decisions</h2><span class="tag">Current setting · {{ setting }}</span></div>
 <div class="scenario"><span class="muted">Replay validation</span>
 {% for k,t in [('alpha','Initial'),('beta','Switched'),('unknown','Unsupported')] %}<input id="{{k}}" name="scenario" type="radio" {{"checked" if loop.first}}><label for="{{k}}">{{t}}</label>{% endfor %}</div>

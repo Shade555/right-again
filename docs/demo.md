@@ -1,5 +1,21 @@
 # 90-second demo
 
+## New checkout demo
+
+Open [field-study.html](../evidence/field-study.html) locally in a modern browser.
+
+**0–20 seconds** · Pick Original. A single date could be either July 3 or March 7. Day 21 in the second row settles the date order. The existing import settings match.
+
+**20–40 seconds** · Switch deliveries. The day moves to the second position, amounts use a point and timestamps now have 13 digits. All three changes are required. These decisions come from a local practice replay.
+
+**40–55 seconds** · Select Ambiguous. Both dates can now be read two ways. The verifier refuses to guess. A developer can run `right-again imports --check` to stop the delivery.
+
+**55–75 seconds** · Scroll to the live study. Expand submitted configurations. The low-effort equipped settlement session retained the old settings. No tool call was recorded. Making a verifier available does not ensure anyone uses it.
+
+**75–90 seconds** · Show the effort comparison. Both high-effort repair arms passed all three cases. The separate deployment check gives teams an option when correctness must be checked every time. It was added outside the experiment.
+
+## Original transfer demo
+
 Open the downloaded right-again-results.html in a modern browser. The data comes from the recorded pilot. No account or network is required.
 
 **0–15 seconds** · Start with the pin. A previous exporter returned the latitude first. A blanket swap worked until the exporter changed. Now the same correction is the bug.

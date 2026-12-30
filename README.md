@@ -11,6 +11,26 @@ Right Again is a local harness for Codex and Antigravity CLI. It replays conflic
 
 ![Recorded dashboard showing three verified lessons and the 32-session pilot](evidence/dashboard.png)
 
+## Check a real configuration file
+
+The **0.2.0.dev0** source on **main** includes a partner import checker and a [16-session Codex comparison](evidence/FIELD.md). The v0.1.0 release and its 32-session pilot remain unchanged.
+
+**What we learned** · Standard Codex passed 5 of 6 repairs. Codex with the tool installed passed 4 of 6. Neither arm changed either mixed batch. No recognized call appeared in the seven completed equipped sessions. For a required check, use the independent command below. The study measured voluntary use only.
+
+Download the [offline import lab](https://raw.githubusercontent.com/Shade555/right-again/main/evidence/field-study.html) and open the saved HTML file. Switch between three deliveries to see when to keep, change or withhold a repair. The practice panels are separate from the recorded live results below them.
+
+For a local check, start at the repository root with Python 3.12 and uv.
+
+```sh
+uv sync --locked
+cd examples/clearinghouse
+uv run right-again bind --setting unknown
+uv run right-again imports --learn
+uv run right-again imports
+```
+
+The example changes date order, decimal separator and epoch units. Review the proposed values before editing. Run `uv run right-again imports --check` to block a mismatched or uncertain delivery. This works even if an assistant never calls MCP. See [the complete walkthrough](docs/imports.md) for the file format, viewer and automation steps. Return to the repository root before running the other examples.
+
 ## Try it in a minute
 
 The fastest option is to download **right-again-results.html** from the [release](https://github.com/Shade555/right-again/releases/latest) and open it in a browser. Switch between Initial, Switched and Unsupported. Expand any benchmark cell to inspect the first recognized patch. This is an offline replay of the recorded pilot.
@@ -68,11 +88,11 @@ Equal coordinates leave the actions tied. The second input separates them. The l
 
 ## Connect the assistants
 
-[Host setup and removal](docs/hosts.md) covers project binding, the six MCP tools, optional hook trust, the temporary Antigravity registration and the two-way test. Model calls consume the signed-in account's allowance. All CI and practice commands run without provider credentials.
+[Host setup and removal](docs/hosts.md) covers project binding, six standard MCP tools, the optional delivery checker, hook trust, temporary Antigravity registration and the two-way test. Model calls consume the signed-in account's allowance. All CI and practice commands run without provider credentials.
 
 ## Scope and safety
 
-* One user, one machine, three registered interfaces. Arbitrary repositories and autonomous weight training are outside this release.
+* One user, one machine, three registered fixture interfaces and a CSV/TOML import contract. Other tasks require reviewed adapters. Model weights stay fixed.
 * The service accepts bounded operations and registered action IDs. The fixture worker uses isolated Python, a temporary directory, a short timeout and an environment allowlist. It is **not** an OS security boundary for arbitrary code.
 * The SQLite journal lives outside the project under `~/.right-again` by default. Set `RIGHT_AGAIN_HOME` to another private directory before binding. A second root needs an explicit project ID. The viewer binds only to loopback.
 * A hook records selected metadata and hashed identifiers. A hook message alone can never certify a lesson. Full provider conversations and private evaluation inputs stay out of Git.
@@ -84,6 +104,7 @@ Equal coordinates leave the actions tied. The second input separates them. The l
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest -q
+uv run python benchmark/report.py --check
 uv build
 ```
 

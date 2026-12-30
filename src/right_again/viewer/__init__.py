@@ -9,6 +9,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from right_again.benchmark import EXPRESSIONS, folder, results, summarize
 from right_again.core import CASES
+from right_again.imports import SCOPE, inspect_imports
 from right_again.storage import Store
 
 templates = Environment(
@@ -39,7 +40,10 @@ def render(store, offline=False):
     rows = results(folder(store) / "live")
     summary = summarize(rows)
     practice = store.home.name == "practice"
+    calibration = store.head(SCOPE)
     return templates.get_template("index.html").render(
+        calibration=calibration,
+        delivery=inspect_imports(store) if calibration else None,
         lessons=lessons,
         project="snapshot" if offline else project[:8],
         setting=setting,

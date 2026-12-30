@@ -37,6 +37,7 @@ Each invocation opens a fresh fixture directory linked to the same store. The te
 | evaluate_check | Try an allowed input and validate the fitted decision |
 | recall_lesson | Resolve a registered interface and intent |
 | report_outcome | Independently verify a registered implementation |
+| inspect_imports | Check a calibrated partner delivery without editing it. Only available after calibration or with `--imports-only` |
 
 For writes, use a fresh request ID per operation. Reuse it only for a retry by the same client on the same case. Pass the entire returned `decision-...` ID to `report_outcome`. A stale decision or an ID used by a different task, operation or client is rejected. Start a new recall when the setting or lesson changes.
 
@@ -52,6 +53,8 @@ uv run python benchmark/hooks.py antigravity gemini-helium-low
 ```
 
 The expected result is exactly one pass and one assertion failure. The second fixture is deliberately wrong. Two correct shell exit codes alone do not establish that the hook observed them.
+
+Both native hosts delivered the expected pair on the tested workstation after user review. See the [dated journal entries](../evidence/LOG.md#native-hook-recheck). An installation on a different machine still needs its own verification.
 
 ## Re-run the pilot
 

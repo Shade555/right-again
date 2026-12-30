@@ -93,9 +93,9 @@ tool discovery. Raw transcripts, native identifiers and paths are excluded.
 
 Antigravity delivered one pass and one failed assertion in a native hook
 trial. A missing command was also classified as a missing dependency.
-The Codex test session did not deliver native PostToolUse events. The
-project hook requires trust review. Both hook executables passed recorded
-contract tests. The MCP path works independently on both hosts.
+The first Codex test session did not deliver native PostToolUse events.
+After trust review, the [native recheck](#native-hook-recheck) succeeded.
+The MCP path works independently on both hosts.
 
 Every scored request was reconciled with its private start receipt,
 packet digest and submitted patch. An independent second scoring pass
@@ -120,3 +120,89 @@ a check and accidental reuse of an outcome ID. The native smoke test
 now checks the installed hook without writing configuration or changing
 the selected environment. These edits leave the pilot tag, scoring rules
 and 32 recorded first responses intact.
+
+## Native hook recheck
+
+The reviewed project hook delivered the following map-case events. These
+are sanitized journal records from the native smoke checks. An assertion
+failure is the expected result of the second command in each trial.
+
+| Host | Pass, UTC | Deliberate assertion failure, UTC |
+|---|---|---|
+| Antigravity | 2026-12-29 21:06:41 | 2026-12-29 21:06:51 |
+| Codex | 2026-12-29 21:48:00 | 2026-12-29 21:48:02 |
+
+The [smoke test](../benchmark/hooks.py) checks the external journal after
+the client runs. Both registrations are local to the workstation. No hook
+trial is counted as a scored session.
+
+## 2026-12-30 UTC · From a pilot to a checkout
+
+The original pilot supplied the mapping in a prompt. It answered a question
+about interpreting evidence, leaving tool discovery untested. We kept
+the old ledger and [committed a new protocol](https://github.com/Shade555/right-again/commit/7c2c508)
+before the first new launch. Codex built the sample reconciler, constrained
+verifier, generator, grader and tests. The new agents worked in separate
+temporary copies. They never received a prompt to use the verifier.
+
+| Starting point | Decision and rejected alternative | How to check |
+|---|---|---|
+| Named alpha and beta environments | Learn profiles from labeled history and identify the current delivery by parsing it. Depending on a vendor name would repeat a stale decision after a switch. | [Verifier](../src/right_again/imports.py) |
+| A correct result on training rows | Require an independent final transaction to agree. Do not pick the winner on that transaction. | [Calibration tests](../tests/test_imports.py) |
+| A constrained expression submitted in chat | Let clients edit a working checkout. Grade the resulting file against unseen transactions without executing generated code. | [Runner](../benchmark/field_study.py) |
+| Two timeouts could appear to be a stable unknown observation | Require two nonempty observations and complete timing data. A missing sample keeps the rule pending. | [Regression](../tests/test_learning.py) |
+| The viewer test emitted a deprecation warning | Exercise the ASGI application directly. Check both the cache policy and rejection of writes. | [Viewer test](../tests/test_viewer.py) |
+| A tool can be available and still go unused | Offer an independent deployment check that exits nonzero on mismatch or abstention. This was added outside the experiment and receives no credit for live repairs. | [Gate](../docs/imports.md#block-unsafe-delivery-without-relying-on-tool-discovery) |
+
+The original pilot, newer study, offline examples and native smoke checks
+have distinct roles. The [checkout report](FIELD.md) separates voluntary
+tool calls, completed work, control cases and usage by effort.
+
+### Choosing a reasoning budget
+
+The original desktop session did not expose its per-edit effort setting.
+For the checkout work, the signed-in CLI exposed both low and high effort
+on gpt-6-luna. We used one model to avoid changing both model and effort.
+Low was the economical starting point for bounded edits. High tested
+whether extra work helped reconcile multiple files or conflicting evidence.
+Both were assigned in advance. No failed task was retried at higher effort.
+
+* **Migration** succeeded in all four sessions. Low effort was sufficient
+  for both clients. The installed session used 1,095 output tokens at low
+  effort and 1,187 at high. The measured times were 82.7 and 45.6 seconds,
+  so output length alone would predict the wrong speed ordering.
+* **Settlement** passed at high effort in both arms. The installed session
+  left its old profile at low effort with 485 output tokens. At high effort
+  it changed decimal and epoch settings with 1,908 output tokens. Standard
+  Codex passed at both levels. No tool call explains that difference.
+* **Calendar** timed out twice at low effort. High effort completed both
+  edits. Machine and service conditions were uncontrolled. Those timeouts
+  tell us nothing about the correctness of a missing response.
+* **Mixed delivery** stayed intact at either effort. An explicit check
+  is preferable to paying for additional reasoning to enforce a fixed
+  invariant. The new gate is tested offline, outside every scored session.
+
+For future work, start with low effort on small, mechanically checked edits.
+Reserve high effort for diagnosing contradictory evidence or a failed check.
+No amount of model effort should grant verification. This is a proposed
+working policy, not a measured optimal schedule.
+
+### Reconciliation
+
+The private audit matched 16 start receipts, 16 results, four checkout
+digests and the seed commitment. Re-encoding the 14 retained completed
+profiles reproduced their grades. This second pass cannot recover discarded
+transcripts, exact edits or client availability. The two timeouts stay in
+the denominator. The public [report generator](../benchmark/report.py)
+can check the structural invariants without private files. Its optional
+`--audit PRIVATE_DIRECTORY --check` mode also compares the private receipts.
+
+### Development build 0.2.0.dev0
+
+The [transition test](../tests/test_imports.py) checks all 64 combinations
+of initial and incoming formats across the eight supported profiles. The
+[stdio contract test](../tests/test_mcp.py) lists the optional tool, obtains
+a recommendation, changes the calibration and verifies that the same server
+abstains. These are local integration tests. They do not establish voluntary
+discovery by a live assistant. The source build has its own development
+version to keep the original v0.1.0 package and pilot distinguishable.

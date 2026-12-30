@@ -44,3 +44,21 @@ def test_unstable_validation_and_timeout():
     assert fit("maps", d, v, probes)["reason"] == "independent validation failed"
     with pytest.raises(Unavailable, match="timeout"):
         batch("maps", ["keep"], [], limit=0.0001)
+
+
+def test_missing_evidence_cannot_validate_abstention():
+    probes = practice("maps")[-1:]
+    actions = ["original", "keep", "swap"]
+    d = batch("maps", actions, probes)
+    v = batch("maps", actions, probes, 22, ("alpha", "beta", "unknown"))
+    assert fit("maps", d, v, probes)["status"] == "active"
+    for invalid in (
+        [],
+        [{"observed": [None, None], "ms": [10000, 10000]}],
+        [{"observed": ["other", "other"], "ms": []}],
+    ):
+        v["readings"]["unknown"] = invalid
+        rule = fit("maps", d, v, probes)
+        assert rule["status"] == "pending" and rule["reason"] == "incomplete validation"
+    d["readings"]["alpha"][0]["ms"] = []
+    assert fit("maps", d, v, probes)["reason"] == "incomplete discovery"

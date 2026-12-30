@@ -1,6 +1,7 @@
 """Decision-region learning over finite, independently verified observations."""
 
 from dataclasses import dataclass
+from math import isfinite
 from statistics import median
 from typing import Literal
 
@@ -93,6 +94,25 @@ def decision(matrix, observations):
     return {k: sorted(v)[0] for k, v in groups.items()}
 
 
+def _reading(batch, env, index):
+    """Missing observations and timeouts must never certify abstention."""
+    try:
+        sample = batch["readings"][env][index]
+        obs, times = sample["observed"], sample["ms"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    if (
+        not isinstance(obs, list)
+        or len(obs) != 2
+        or not all(isinstance(v, str) and v for v in obs)
+        or not isinstance(times, list)
+        or len(times) != 2
+        or not all(type(t) in (float, int) and 0 <= t < 10000 and isfinite(t) for t in times)
+    ):
+        return None
+    return sample
+
+
 def fit(case, discovery, validation, probes):
     """Select on discovery. Reject, never retune, on held-out failures."""
     meta = CASES[case]
@@ -120,7 +140,9 @@ def fit(case, discovery, validation, probes):
     if not mapping:
         viable = []
         for i, p in enumerate(probes):
-            readings = [discovery["readings"][env][i] for env in SETTINGS]
+            readings = [_reading(discovery, env, i) for env in SETTINGS]
+            if None in readings:
+                return dict(result, reason="incomplete discovery")
             obs = [r["observed"] for r in readings]
             stable = all(len(o) == 2 and o[0] == o[1] and o[0] for o in obs)
             cost = median(t for r in readings for t in r["ms"])
@@ -151,7 +173,10 @@ def fit(case, discovery, validation, probes):
         if chosen is None:
             obs = "common" if env != "unknown" else None
         else:
-            values = validation["readings"][env][chosen]["observed"]
+            reading = _reading(validation, env, chosen)
+            if reading is None:
+                return dict(result, reason="incomplete validation")
+            values = reading["observed"]
             if len(values) != 2 or values[0] != values[1]:
                 return dict(result, reason="unstable validation")
             obs = values[0]

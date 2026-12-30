@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Right Again · Import lab and live comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#153536;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header,footer{background:#113537;color:#f4faf6}main,nav,footer>div{width:min(1090px,92%);margin:auto}
+nav,.line,.badges,.tabs,.key{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav{padding:19px 0}nav a{color:#c9eee2;text-underline-offset:4px;font-size:14px}
+nav strong{margin-right:auto;font-size:19px;letter-spacing:-.5px}
+nav b{display:inline-block;background:#aff1c9;color:#113537;text-align:center;border-radius:50%;width:32px;line-height:32px;margin-right:8px}
+h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(34px,5vw,58px)/1.15 Georgia,serif;letter-spacing:-.04em;margin:8px 0 12px}
+h2{font-size:clamp(30px,4vw,44px)}h3{font-size:18px}
+section{padding:42px 0;scroll-margin-top:5px}section+section{border-top:1px solid #cbd7cf}
+small,th{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#356b60}
+p{max-width:790px;color:#466261}code,pre{font:14px/1.7 Consolas,monospace}
+.tabs{margin:22px 0 14px;gap:8px}.tabs input{width:1px;height:1px;position:absolute;opacity:0}
+.tabs label{padding:7px 17px;border-radius:22px;font-size:14px;border:1px solid #a3bdb0;cursor:pointer;background:white;font-weight:600}
+input:checked+label{background:#16483f;color:white;border-color:#16483f}
+input:focus-visible+label,summary:focus-visible,a:focus-visible{outline:3px solid #d7861c;outline-offset:4px}
+.panel{display:none;grid-template-columns:1fr 1.15fr;background:white;border-radius:17px;border:1px solid #d4e0d8;overflow:hidden}
+{% for name,body,result in cards %}
+#lab:has(#s{{loop.index}}:checked) #c{{loop.index}}{display:grid}
+{% endfor %}
+.file,.answer{min-width:0;padding:26px}.file{background:#103637;color:white}
+.file small{color:#ace9c8}.file p{color:#d4e6e0;font-size:14px}
+pre{overflow:auto;color:#def6e4;border-block:1px solid #396161;padding:15px 0;margin:14px 0 18px}
+.line,.key{justify-content:space-between}.key{border-bottom:1px solid #e1e7e3;padding:7px 0;gap:4px}.key s{color:#875045}.key b{color:#146247}
+.answer p{font-size:14px;margin-top:13px}.line{margin-bottom:9px}
+.tag{font-size:13px;font-weight:650;background:#fae6c6;color:#783b18;padding:3px 9px;border-radius:7px}
+.verified,.pass{background:#d9f5e2;color:#125639}.timeout,.outage{background:#e8edec;color:#425958}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0 16px}
+.badges div{background:white;padding:20px;border-radius:13px;border:1px solid #d4e0d8}
+.badges strong{display:block;font:normal 37px Georgia;color:#105944;margin:3px 0}
+.scroll{overflow:auto;margin:16px 0}table{width:100%;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:10px 8px;border-bottom:1px solid #d9dfdb;white-space:nowrap;font-size:14px}
+th{font-size:11px}details{margin-top:18px}summary{cursor:pointer;font-weight:650}
+footer{padding:26px 0;font-size:14px;color:#cee5de}.note{margin:15px 0 0;font-size:14px}
+@media(max-width:750px){.panel,.badges{grid-template-columns:1fr}.badges div{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}.badges strong{font-size:25px}.answer,.file{padding:18px}.tabs label{padding:6px 11px}.tabs{gap:4px}section{padding:29px 0}nav strong{flex-basis:100%}pre{font-size:12px}}
+</style>
+<header><nav><strong><b>↻</b> Right Again</strong><a href="#lab">Try a delivery</a><a href="#study">Live comparison</a><a href="#effort">Effort &amp; cost</a></nav></header>
+<main><section id="lab">
+<small>01 &nbsp; / &nbsp; Interactive replay · Practice only</small>
+<h1>Should you reuse yesterday’s fix?</h1>
+<p>A partner switched exporters. The first date could be March 7 or July 3. Change the delivery to see which settings survive a check against every row.</p>
+<div class="tabs" role="group" aria-label="Delivery">
+{% for name,body,result in cards %}
+<input type="radio" name="sample" id="s{{loop.index}}" {{'checked' if loop.index==2}}><label for="s{{loop.index}}">{{name}}</label>
+{% endfor %}
+</div>
+{% for name,body,result in cards %}
+<div class="panel" id="c{{loop.index}}">
+<div class="file"><small>Incoming.csv &nbsp; / &nbsp; {{ name }}</small><pre>{{ body.strip() }}</pre>
+<p>{{ ["Day 21 identifies day-first dates. The comma separates cents and the timestamp counts seconds.","Day 21 can only come second. The point separates cents and 13 digits indicate milliseconds.","Both dates are valid in either order. Even an old, certified profile cannot settle which day was intended."][loop.index0] }}</p></div>
+<div class="answer"><div class="line"><h3>partner.toml</h3><span class="tag {{ result.status }}">{{result.status|title}}</span></div>
+{% for key in keys %}
+<div class="key"><code>{{key}}</code><code>{% if result.changes and key in result.changes %}<s>{{profiles[0][loop.index0]}}</s> → <b>{{result.profile[key]}}</b>{% elif result.profile %}<b>{{result.profile[key]}}</b> · keep{% else %}hold for review{% endif %}</code></div>
+{% endfor %}
+<p>{{ ["The current configuration already fits. Keep all three settings.","Review three changes together. Leave the delivery queue and retry policy untouched.","No recommendation. Ask for a dated receipt that rules out one interpretation."][loop.index0] }}</p></div></div>
+{% endfor %}
+<p class="note">These read-only snapshots come from the local verifier. No practice result counts toward the study.</p>
+</section>
+<section id="study"><small>02 &nbsp; / &nbsp; 16 live Codex sessions · Four deliveries</small>
+<h2>Did Codex find the verifier?</h2>
+<p>Two fresh clients saw identical files and the same repair request. Only one had the tool installed. Neither received a hint in the prompt.</p>
+<div class="badges">
+<div><small>Standard repairs</small><strong>{{primary[0].passed}} / 6</strong></div>
+<div><small>Installed repairs</small><strong>{{primary[1].passed}} / 6</strong></div>
+<div><small>Tool used · completed</small><strong>{{installed.calls}} / {{installed.done}}</strong></div>
+</div>
+<p>{{rescues}} paired rescues and {{regressions}} regression{{ '' if regressions==1 else 's' }}. The mixed batch is a separate control. Leaving it untouched is correct, even if the session took no action.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Delivery</th><th>Effort</th><th>Standard</th><th>Installed</th><th>Tool calls</th><th>Response</th></tr></thead><tbody>
+{% for a,b in pairs %}
+<tr><td>{{labels[a.case]}}</td><td>{{a.effort}}</td>
+{% for r in [a,b] %}<td><span class="tag {{r.outcome}}">{{r.outcome}}</span> &nbsp;{{'%.1f'|format(r.ms/1000)}} s</td>{% endfor %}
+<td>{{b.calls|default('—')}}</td><td>{{'verified' if b.verified else 'abstained' if b.abstained else '—'}}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p class="note">Each assigned slot counts once. Timeouts count as unsuccessful and lack complete tool telemetry. A passing edit alone does not show that the tool was used.</p>
+<details><summary>Inspect submitted configurations</summary>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Delivery</th><th>Before</th><th>Standard</th><th>Installed</th></tr></thead><tbody>
+{% for a,b in pairs %}
+<tr><td>{{labels[a.case]}} · {{a.effort}}</td><td>{{profiles[cases[a.case][0]]|join(' / ')}}</td>
+{% for r in [a,b] %}<td>{{profiles[r.submitted]|join(' / ') if r.submitted is number else '—'}}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div></details>
+</section>
+<section id="effort"><small>03 &nbsp; / &nbsp; {{data.model}} · CLI 0.155.0</small><h2>What did each setting cost?</h2>
+<p>Median duration and total token counts cover completed sessions only. Cached tokens are included in input. Reasoning tokens are included in output.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Effort</th><th>Arm</th><th>Complete</th><th>Median</th><th>Input</th><th>Cached</th><th>Output</th><th>Reasoning</th></tr></thead><tbody>
+{% for e,name,s in effort %}
+<tr><td>{{e}}</td><td>{{name}}</td><td>{{s.done}} / 4</td><td>{{s.seconds}} s</td>{% for n in s.costs %}<td>{{n}}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div>
+<p class="note">One controlled importer, two clients sharing a machine and no repeated attempts. These observations cannot establish a general accuracy or speed advantage. The earlier 32-session pilot is separate.</p>
+</section></main>
+<footer><div>Right Again &nbsp; / &nbsp; Frozen at {{data.commit[:7]}} &nbsp; / &nbsp; Offline report · No network calls</div></footer>
+</html>

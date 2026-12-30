@@ -52,14 +52,22 @@ def bind(setting: str = "alpha", link: str | None = None):
 
 
 @app.command()
-def imports(learn: bool = False):
-    """Check the current delivery. Use --learn to register reviewed history.csv first."""
+def imports(learn: bool = False, check: bool = False):
+    """Learn reviewed history, inspect a delivery or block unsafe changes with --check."""
+    if learn and check:
+        raise typer.BadParameter("review and learn history separately before running --check")
     store = Store()
     store.binding()
     if learn:
         output(calibrate(store))
     else:
-        output(inspect_imports(store))
+        decision = inspect_imports(store)
+        output(decision)
+        if check:
+            if decision["status"] != "verified":
+                raise typer.Exit(2)
+            if decision["changes"]:
+                raise typer.Exit(1)
 
 
 @app.command()
