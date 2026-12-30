@@ -1,5 +1,6 @@
 """Right Again local command line."""
 
+import asyncio
 import json
 import sqlite3
 import subprocess
@@ -73,9 +74,17 @@ def imports(learn: bool = False, check: bool = False):
 
 
 @app.command()
-def guard(out: Annotated[Path, typer.Option("--out")], codex: bool = False, effort: str = "low"):
-    """Verify one JSON proposal from stdin or --codex and create a new ZIP only on success."""
-    from right_again.guard import ask, stage
+def guard(
+    out: Annotated[Path, typer.Option("--out")],
+    codex: bool = False,
+    mcp: bool = False,
+    effort: str = "low",
+):
+    """Verify stdin, --mcp (local) or --codex (live). Write a ZIP only on success."""
+    from right_again.guard import ask, local_proposal, stage
+
+    if codex and mcp:
+        raise typer.BadParameter("choose one proposal source")
 
     store = Store()
     before = snapshot(store)
@@ -87,9 +96,15 @@ def guard(out: Annotated[Path, typer.Option("--out")], codex: bool = False, effo
         except subprocess.TimeoutExpired:
             output({"status": "held", "reason": "client timed out"})
             raise typer.Exit(2) from None
+    elif mcp:
+        raw = asyncio.run(local_proposal(store))
     else:
         raw = sys.stdin.read(1025)
     receipt = stage(store, before, raw, out)
+    if mcp:
+        receipt["source"] = "local MCP"
+        if receipt.get("reason") == "client requested review":
+            receipt["reason"] = "verifier abstained"
     output(receipt)
     if receipt["status"] != "released":
         raise typer.Exit(1)

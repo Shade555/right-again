@@ -42,6 +42,8 @@ The local journal is outside the project. The viewer and MCP response omit trans
 
 ## Block unsafe delivery without relying on tool discovery
 
+For a combined handoff, use [the delivery gate](guard.md). It packages a checked pair of files and rejects stale proposals. The informational checker below works with a file already edited in your checkout.
+
 In a bound workspace with a trusted, previously reviewed calibration, run
 `uv run right-again imports --check` before reconciliation. Exit 0 means every
 setting matches the verified batch. Exit 1 means changes are required. Exit 2

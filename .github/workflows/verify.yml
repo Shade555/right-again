@@ -27,6 +27,7 @@ jobs:
       - run: uv run --locked ruff format --check .
       - run: uv run --locked pytest -q
       - run: uv run --locked python benchmark/report.py --check
+      - run: uv run --locked python benchmark/delivery_report.py --check
       - run: uv run --locked right-again demo --export practice.html
       - run: uv build
       - uses: actions/upload-artifact@v4
@@ -35,5 +36,6 @@ jobs:
           path: |
             practice.html
             evidence/field-study.html
+            evidence/delivery.html
             dist/*.whl
           if-no-files-found: error

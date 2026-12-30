@@ -206,3 +206,23 @@ a recommendation, changes the calibration and verifies that the same server
 abstains. These are local integration tests. They do not establish voluntary
 discovery by a live assistant. The source build has its own development
 version to keep the original v0.1.0 package and pilot distinguishable.
+
+## Stable v0.2.0 · Controlling the handoff
+
+The 16-session study could not distinguish a tool that never started from a tool that started but received no calls. Codex added opt-in audit records at two separate points, when the MCP server initializes and when it processes a verifier call. The new [12-slot protocol](../benchmark/DELIVERY_PROTOCOL.md) and implementation were committed at [22e1ea8](https://github.com/Shade555/right-again/tree/22e1ea8) before launching a client.
+
+The 12 new assignments all completed. All eight equipped servers started and none recorded a voluntary call. Standard Codex made three correct decisions, optional MCP made one, and guarded MCP made two. Every guarded proposal was a hold. Two valid deliveries were delayed. There were no unsafe first proposals for the gate to catch in that arm. An optional client proposed releasing an ambiguous delivery. That case does not count as a rescue by a different session.
+
+Two further sessions were assisted. Only the explicitly directed session called the verifier. The tool returned a valid leap-day profile and the assistant chose to hold anyway. Both demonstrations are outside the scored set. [Inspect the first and effective decisions](DELIVERY.md).
+
+### Decisions during development
+
+* Archived turn metadata recovered after the first review identifies gpt-6.3-astra at high effort on the original development turns. The earlier statements about missing metadata describe what was visible when those summaries were written. There is no evidence of a per-edit effort switch in that build.
+* The new delivery study held gpt-6-luna at low effort for a bounded choice among eight profiles and a hold. We used a separate deterministic parser and archive inspection for scoring. The previous comparison had shown successful low-effort migrations but had also exposed a missed settlement edit. The new false holds reinforce the need to measure lost throughput as well as prevented mistakes.
+* A check of the working tree followed by a separate copy could ship different bytes. The new guard verifies a captured snapshot, prepares a package from those bytes, checks for changes again and publishes with an exclusive hard link. It never overwrites an existing destination. It cannot prevent a person from bypassing the workflow and copying files manually.
+* The first timeout test found that the command returned an unhandled exception when invoked directly through the CLI test runner. It now emits a held receipt and exits 2. A missing tool, unavailable evidence, stale revision, incorrect setting or incompatible delivery cannot produce a package.
+* After the comparison, Codex used a local MCP client to [discover and apply the verifier](../docs/walkthrough.md). The repeatable `guard --mcp` path performs that sequence without a second model. This is a developer-selected mode. It never changes an earlier hold, and received no credit in the model experiments.
+
+### Verification
+
+The Windows release checkout passed 73 tests under Python 3.12 with warnings treated as errors. The practice stress test supplied all eight candidate settings for four independent sample deliveries. It required two correct packages and rejected the remaining 30. These are contract checks. The real client study has 12 assignments. The [automated workflow](../.github/workflows/verify.yml) checks both generated reports and rebuilds the wheel on Windows and Linux.

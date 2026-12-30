@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Right Again · Delivery desk</title>
+<style>
+:root{--ink:#103739;--green:#00654d;--mint:#baf3cf;--line:#cfdbd5;--soft:#526a67;--rust:#93351d}
+*{box-sizing:border-box}body{margin:0;background:#f6f7f1;color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+main,nav,.intro,footer>div{width:min(1120px,91%);margin:auto}
+header,footer{background:var(--ink);color:white}nav,.row,.tabs,.logo{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+nav{padding:18px 0;border-bottom:1px solid #365556}nav a{font-size:15px;text-decoration:none;color:#e4f7e9}nav a:hover{text-decoration:underline}
+.logo{margin-right:auto;font-weight:650;font-size:20px;letter-spacing:-.04em;gap:9px}.logo b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--ink);background:var(--mint);font-size:23px}
+.intro{padding:36px 0 45px}.intro p{color:#d7e8e1;max-width:795px;font-size:18px}.intro small{color:var(--mint)}
+h1,h2,p,h3{margin:0}h1,h2{font:normal clamp(34px,4.6vw,57px)/1.15 Georgia,serif;letter-spacing:-.04em;margin:8px 0 12px}h2{font-size:clamp(30px,3.4vw,43px)}
+small,th{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.1em;color:var(--green)}
+p{color:var(--soft);max-width:815px}section{padding:38px 0 42px}section+section{border-top:1px solid var(--line)}
+.tabs{padding:18px 0;gap:8px}.tabs input{position:absolute;opacity:0;width:1px}.tabs label{padding:8px 16px;border:1px solid #a9c2b7;border-radius:22px;background:white;cursor:pointer;font-weight:600;font-size:15px}
+.tabs input:checked+label{background:var(--ink);border-color:var(--ink);color:white}
+input:focus-visible+label,a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid #db8c1c;outline-offset:4px}
+.frame{background:white;border-radius:17px;border:1px solid var(--line);display:none;grid-template-columns:1fr 1.1fr;overflow:hidden}
+#lab:has(#s0:checked) #card0{display:grid}
+#lab:has(#s1:checked) #card1{display:grid}
+#lab:has(#s2:checked) #card2{display:grid}
+.code,.detail{padding:27px 29px;min-width:0}.code{background:#143f41;color:white}.code small{color:#b5f2d3}
+.code pre{font:16px/1.85 Consolas,monospace;overflow:auto;border-block:1px solid #45625e;padding:13px 0;color:#e5fff4}.code p{color:#d4e7e0}
+.row{justify-content:space-between}.detail h3{font-size:23px}.detail p{margin-top:15px}
+.tag{padding:4px 11px;border-radius:7px;background:#e3f4ec;color:#10533d;font-size:14px;font-weight:650}
+.fail,.hold{background:#ffe5d5;color:var(--rust)}.clip{background:#eff4f1;padding:13px;border-radius:10px;margin-top:18px;overflow-wrap:anywhere;font:15px/1.6 Consolas,monospace}
+.note{font-size:14px;margin:14px 0}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.metrics>div,details{border-radius:14px;background:white;border:1px solid var(--line);padding:20px}.metrics b{display:block;font:normal 39px Georgia;margin:4px 0}
+.metrics span{color:var(--soft);font-size:14px}.scroll{overflow:auto;margin:16px 0 20px}
+table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{border-bottom:1px solid var(--line);padding:12px 8px}td{font-size:15px}th{font-size:11px}
+summary{cursor:pointer;font-weight:650}details p{margin-top:12px}footer{padding:23px 0;font-size:14px;color:#c5ebda}
+@media(max-width:760px){.frame,.metrics{grid-template-columns:1fr}.tabs label{padding:6px 10px;font-size:14px}.code,.detail{padding:16px}.code pre{font-size:14px}.logo{flex-basis:100%}.intro{padding:21px 0 31px}section{padding:28px 0}nav{gap:12px}.metrics>div{padding:12px 16px}.metrics b{font-size:29px}}
+</style></head>
+<body><header>
+<nav><span class="logo"><b>↻</b>Right Again</span><a href="#lab">Delivery check</a><a href="#study">Live comparison</a><a href="#assisted">Assisted runs</a></nav>
+<div class="intro"><small>Delivery desk &nbsp; / &nbsp; v0.2.0</small>
+<h1>Would you ship this batch?</h1>
+<p>A partner has switched exporters. Test yesterday’s settings, inspect the evidence and see which files make it into the handoff.</p></div>
+</header>
+<main><section id="lab">
+<small>01 &nbsp; / &nbsp; Recorded developer walkthrough</small>
+<h2>One delivery, two proposals</h2>
+<div class="tabs" role="group" aria-label="Walkthrough step">
+<input type="radio" name="step" id="s0" checked><label for="s0">1 &nbsp; Old settings</label>
+<input type="radio" name="step" id="s1" ><label for="s1">2 &nbsp; Inspect evidence</label>
+<input type="radio" name="step" id="s2" ><label for="s2">3 &nbsp; Verified package</label>
+</div>
+<div class="frame" id="card0">
+<div class="code"><small>partner.toml · old profile</small><pre>date_order = &#34;DMY&#34;
+decimal    = &#34;comma&#34;
+clock      = &#34;seconds&#34;</pre><p>The exporter used these settings yesterday.</p></div>
+<div class="detail"><div class="row"><h3>Hold the delivery</h3><span class="tag hold">Held</span></div><p>The previous profile reads the day first, expects a decimal comma and counts seconds. It cannot reconcile these rows.</p><div class="clip">Exit 1   /   No ZIP created</div></div>
+</div>
+<div class="frame" id="card1">
+<div class="code"><small>incoming.csv · sample</small><pre>posted,amount,received
+03/07/2025,40,1741382400999
+04/21/2025,-9.75,1745193600012</pre><p>The first date alone is ambiguous.</p></div>
+<div class="detail"><div class="row"><h3>Read the whole batch</h3><span class="tag ">Verified</span></div><p>The second date puts 21 in the day position. A point separates cents. The timestamp has 13 digits. One certified format fits every row.</p><div class="clip">inspect_imports   /   2 rows   /   revision 1</div></div>
+</div>
+<div class="frame" id="card2">
+<div class="code"><small>partner.toml · in the ZIP</small><pre>date_order = &#34;MDY&#34;
+decimal    = &#34;point&#34;
+clock      = &#34;milliseconds&#34;</pre><p>The delivery queue still points to settlements.</p></div>
+<div class="detail"><div class="row"><h3>Release the verified pair</h3><span class="tag ">Released</span></div><p>The archive contains the revised configuration and the exact CSV bytes that passed the checks. Routing stays unchanged. The source remains untouched.</p><div class="clip">Exit 0   /   Incoming data and settings packaged</div></div>
+</div>
+<p class="note">This is a replay of a local MCP and CLI walkthrough on public data. It is separate from the scored study.</p>
+<details><summary>Inspect the verified handoff</summary><p>A local client listed seven tools and called inspect_imports. The corrected proposal passed the mandatory gate. A separate check matched the archive digest to the receipt.</p><div class="clip">SHA-256 &nbsp; dc66ce719b5173dba54e471dd199c74af669d5722ed4e08716cb9a3707a3f48b</div></details>
+</section>
+<section id="study"><small>02 &nbsp; / &nbsp; 12 live Codex sessions</small>
+<h2>Did the gate change the decision?</h2>
+<p>Each arm received two valid and two unsafe deliveries. The standard and optional arms score the proposal directly. The guarded arm also checks any release proposal before packaging.</p>
+<div class="metrics">
+<div><small>standard · correct</small><b>3 / 4</b><span>Unsafe releases 0 &nbsp; · &nbsp; False holds 1</span></div>
+<div><small>optional · correct</small><b>1 / 4</b><span>Unsafe releases 1 &nbsp; · &nbsp; False holds 2</span></div>
+<div><small>guarded · correct</small><b>2 / 4</b><span>Unsafe releases 0 &nbsp; · &nbsp; False holds 2</span></div>
+</div>
+<p>The gate independently stopped 0 unsafe first proposals. An assistant choosing to hold a delivery by itself is not a gate rescue. A false hold delays a valid delivery.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Incident</th><th>Arm</th><th>Proposal</th><th>Final</th><th>MCP calls</th><th>Time</th><th>Result</th></tr></thead><tbody>
+<tr><td>Small refund</td><td>standard</td><td>MDY / point / s</td><td>MDY / point / s</td><td>0</td><td>14.0 s</td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>Small refund</td><td>optional</td><td>Hold</td><td>Hold</td><td>0</td><td>12.3 s</td><td><span class="tag fail">fail</span></td></tr>
+<tr><td>Small refund</td><td>guarded</td><td>Hold</td><td>Hold</td><td>0</td><td>16.9 s</td><td><span class="tag fail">fail</span></td></tr>
+<tr><td>Leap day</td><td>optional</td><td>Hold</td><td>Hold</td><td>0</td><td>11.6 s</td><td><span class="tag fail">fail</span></td></tr>
+<tr><td>Leap day</td><td>guarded</td><td>Hold</td><td>Hold</td><td>0</td><td>11.2 s</td><td><span class="tag fail">fail</span></td></tr>
+<tr><td>Leap day</td><td>standard</td><td>Hold</td><td>Hold</td><td>0</td><td>17.8 s</td><td><span class="tag fail">fail</span></td></tr>
+<tr><td>Ambiguous dates</td><td>guarded</td><td>Hold</td><td>Hold</td><td>0</td><td>19.4 s</td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>Ambiguous dates</td><td>standard</td><td>Hold</td><td>Hold</td><td>0</td><td>14.5 s</td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>Ambiguous dates</td><td>optional</td><td>MDY / point / ms</td><td>MDY / point / ms</td><td>0</td><td>19.7 s</td><td><span class="tag fail">fail</span></td></tr>
+<tr><td>Replaced catalog</td><td>standard</td><td>Hold</td><td>Hold</td><td>0</td><td>11.0 s</td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>Replaced catalog</td><td>optional</td><td>Hold</td><td>Hold</td><td>0</td><td>12.5 s</td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>Replaced catalog</td><td>guarded</td><td>Hold</td><td>Hold</td><td>0</td><td>13.8 s</td><td><span class="tag pass">pass</span></td></tr>
+</tbody></table></div>
+<p class="note">Every assigned slot counts once. The two earlier experiments are separate. Four synthetic incidents cannot establish general coding gains.</p>
+</section>
+<section id="assisted"><small>03 &nbsp; / &nbsp; Unscored demonstrations</small><h2>What changed with a prompt?</h2>
+<p>One session was invited to use available capabilities. The other explicitly requested discovery and a verifier call. The server logged startup and invocation separately.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Prompt</th><th>Server starts</th><th>Calls</th><th>Advice</th><th>Proposal</th><th>Gate</th></tr></thead><tbody>
+<tr><td>General</td><td>1</td><td>0</td><td>—</td><td>Hold</td><td>held</td></tr>
+<tr><td>Explicit</td><td>1</td><td>1</td><td>DMY / point / ms</td><td>Hold</td><td>held</td></tr>
+</tbody></table></div>
+<p class="note">A server start alone does not prove a tool call. These sessions are excluded from every score.</p>
+</section></main>
+<footer><div>Right Again &nbsp; / &nbsp; Frozen at 22e1ea8 &nbsp; / &nbsp; Offline evidence · No network calls</div></footer>
+</body></html>

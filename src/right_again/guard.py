@@ -1,5 +1,6 @@
 """Stage a verified delivery from an untrusted proposal. Never run checkout code."""
 
+import asyncio
 import hashlib
 import io
 import json
@@ -49,6 +50,49 @@ def proposal(raw):
     ):
         raise ValueError("unsupported proposal")
     return data
+
+
+async def local_proposal(store):
+    """Discover the installed tool and translate its structured result into a proposal."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "-I",
+            "-m",
+            "right_again.mcp_server",
+            "--root",
+            store.root,
+            "--home",
+            str(store.home),
+            "--host",
+            "codex",
+            "--imports-only",
+        ],
+    )
+    try:
+        with tempfile.TemporaryFile(mode="w+", encoding="utf8") as errlog:
+            async with (
+                asyncio.timeout(30),
+                stdio_client(params, errlog=errlog) as (rx, tx),
+                ClientSession(rx, tx) as client,
+            ):
+                await client.initialize()
+                if "inspect_imports" not in {t.name for t in (await client.list_tools()).tools}:
+                    raise ValueError
+                response = await client.call_tool("inspect_imports", {})
+                data = response.structuredContent
+                if response.isError or not isinstance(data, dict):
+                    raise ValueError
+                if data.get("status") == "abstained":
+                    return json.dumps({"decision": "hold"})
+                if data.get("status") != "verified" or set(data["profile"]) != set(KEYS):
+                    raise ValueError
+                return json.dumps({"decision": "release", **data["profile"]})
+    except Exception as exc:
+        raise ValueError("local verifier unavailable, delivery held") from exc
 
 
 def stage(store, before, raw, destination):

@@ -1,6 +1,6 @@
 [project]
 name = "right-again"
-version = "0.2.0.dev0"
+version = "0.2.0"
 description = "Verify when a coding agent's previous fix applies."
 requires-python = ">=3.12,<3.13"
 dependencies = [

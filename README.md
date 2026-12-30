@@ -3,17 +3,39 @@
 **When a previous fix starts breaking things, test what changed before reusing it.**
 
 [![Reproduce Right Again](https://github.com/Shade555/right-again/actions/workflows/verify.yml/badge.svg)](https://github.com/Shade555/right-again/actions/workflows/verify.yml)
-[Download the release](https://github.com/Shade555/right-again/releases/latest) · [Evidence pack](evidence/Codex-Evidence-Pack.pdf) · [Pilot results](evidence/RESULTS.md) · [90-second demo](docs/demo.md)
+[Download v0.2.0](https://github.com/Shade555/right-again/releases/tag/v0.2.0) · [Watch the two-minute demo](https://github.com/Shade555/right-again/releases/download/v0.2.0/right-again-demo.mp4) · [Evidence pack](evidence/Codex-Evidence-Pack.pdf) · [Delivery study](evidence/DELIVERY.md)
 
 A developer fixes a misplaced map pin by swapping the coordinates. The next exporter already emits longitude first. Repeating the fix moves the pin to the wrong continent.
 
 Right Again is a local harness for Codex and Antigravity CLI. It replays conflicting corrections, learns a small check that tells them apart, and shares the verified rule across fresh sessions. The assistants propose inputs. The verifier controls what survives. Model weights stay fixed.
 
+## Try the delivery gate
+
+Yesterday's vendor settings can silently misread a payment. Right Again checks the proposed settings, packages the exact verified CSV and configuration together, and leaves the checkout untouched. A mismatch or an ambiguous date blocks publication.
+
+**No installation** · Download the [offline delivery desk](https://github.com/Shade555/right-again/releases/download/v0.2.0/right-again-delivery.html) and open the saved HTML. Compare the original settings with the verified handoff.
+
+**Run it locally** · Start from the extracted source with Python 3.12 and uv. These PowerShell commands run a local MCP client without a model account. Use a new output filename for each run.
+
+```powershell
+uv sync --locked
+Set-Location examples/clearinghouse
+uv run right-again bind --setting unknown
+uv run right-again imports --learn
+uv run right-again guard --mcp --out "$env:TEMP/clearing-local.zip"
+```
+
+The CLI discovers the local verifier, requests settings and rechecks them before writing the ZIP. For a live model proposal, replace `--mcp` with `--codex` and choose a different destination. That option uses your signed-in allowance. [The walkthrough](docs/guard.md) also covers proposals from stdin and using the gate in a release job.
+
+**What happened in live use** · On four fresh incidents, standard Codex made three correct decisions, optional MCP made one and guarded MCP made two. All four guarded sessions proposed a hold, including both valid batches. None of the eight equipped sessions called the verifier voluntarily. The automatic local MCP command above is a separate, tested workflow. See [all 12 assignments](evidence/DELIVERY.md) and the [assisted walkthrough](docs/walkthrough.md).
+
+Return to the repository root before starting another example.
+
 ![Recorded dashboard showing three verified lessons and the 32-session pilot](evidence/dashboard.png)
 
 ## Check a real configuration file
 
-The **0.2.0.dev0** source on **main** includes a partner import checker and a [16-session Codex comparison](evidence/FIELD.md). The v0.1.0 release and its 32-session pilot remain unchanged.
+The partner import checker was first evaluated in a [16-session Codex comparison](evidence/FIELD.md). The v0.1.0 release and its 32-session pilot remain unchanged.
 
 **What we learned** · Standard Codex passed 5 of 6 repairs. Codex with the tool installed passed 4 of 6. Neither arm changed either mixed batch. No recognized call appeared in the seven completed equipped sessions. For a required check, use the independent command below. The study measured voluntary use only.
 
@@ -105,6 +127,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pytest -q
 uv run python benchmark/report.py --check
+uv run python benchmark/delivery_report.py --check
 uv build
 ```
 

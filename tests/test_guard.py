@@ -117,3 +117,20 @@ def test_client_timeout(delivery, monkeypatch):
     monkeypatch.setattr(guard, "ask", timeout)
     result = CliRunner().invoke(app, ["guard", "--out", str(dest), "--codex"])
     assert result.exit_code == 2 and "timed out" in result.output and not dest.exists()
+
+
+def test_non_model_workflow(delivery):
+    store, dest = delivery
+    runner = CliRunner()
+    args = ["guard", "--mcp", "--out", str(dest)]
+    assert runner.invoke(app, [*args, "--codex"]).exit_code == 2
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.exception
+    assert json.loads(result.stdout)["source"] == "local MCP"
+    with ZipFile(dest) as z:
+        assert tomllib.loads(z.read("partner.toml").decode())["import"]["decimal"] == "point"
+    path = Path(store.root) / "incoming.csv"
+    path.write_text(path.read_text().replace("04/21", "04/09"))
+    other = dest.with_name("uncertain.zip")
+    result = runner.invoke(app, [*args[:-1], str(other)])
+    assert result.exit_code == 1 and "abstained" in result.stdout and not other.exists()

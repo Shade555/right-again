@@ -1,4 +1,6 @@
-# 90-second demo
+# Right Again demonstrations
+
+[Download the two-minute MP4](https://github.com/Shade555/right-again/releases/download/v0.2.0/right-again-demo.mp4) or open the [offline delivery desk](../evidence/delivery.html). Switch from **Old settings** to **Inspect evidence**, then **Verified package**. The first section replays the recorded developer walkthrough. The next two sections show the 12 scored sessions and the two separately assisted model sessions. Follow [the CLI guide](guard.md) to reproduce the automated path on the sample.
 
 ## New checkout demo
 
