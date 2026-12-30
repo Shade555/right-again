@@ -8,6 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
 from right_again.core import CASES, Case
+from right_again.imports import SCOPE, inspect_imports
 from right_again.runner import Unavailable
 from right_again.service import Service
 from right_again.storage import Store
@@ -17,12 +18,12 @@ RunID = Annotated[str, Field(pattern=r"^decision-[a-zA-Z0-9_-]{1,64}$")]
 Action = Literal["original", "keep", "swap", "orient", "observed", "include_all"]
 
 
-def server(store, host):
+def server(store, host, imports_only=False):
     store.binding()
     service = Service(store, host)
     mcp = FastMCP(
         "Right Again",
-        instructions="Recall before editing. Only reviewed fixture references can be run.",
+        instructions="Local, verified compatibility checks for this checkout.",
     )
 
     def safe(fn, *args):
@@ -32,6 +33,20 @@ def server(store, host):
             return {"status": "degraded", "reason": "storage unavailable"}
         except Unavailable:
             return {"status": "inconclusive", "reason": "fixture unavailable"}
+
+    if imports_only or store.head(SCOPE):
+
+        @mcp.tool(name="inspect_imports")
+        def check_partner() -> dict[str, object]:
+            """Diagnose partner.toml for incoming.csv using verified historical formats.
+
+            Returns supported import settings and required changes or an abstention.
+            Read only. No arguments.
+            """
+            return safe(inspect_imports, store)
+
+    if imports_only:
+        return mcp
 
     @mcp.tool()
     def inspect_failure(event_id: ID) -> dict[str, object]:
@@ -88,9 +103,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default=".")
     parser.add_argument("--home")
+    parser.add_argument("--imports-only", action="store_true")
     parser.add_argument("--host", choices=["codex", "antigravity"], required=True)
     args = parser.parse_args()
-    server(Store(args.root, args.home), args.host).run(transport="stdio")
+    server(Store(args.root, args.home), args.host, args.imports_only).run(transport="stdio")
 
 
 if __name__ == "__main__":

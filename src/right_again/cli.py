@@ -12,6 +12,7 @@ from right_again.benchmark import folder, freeze, results, summarize
 from right_again.core import CASES, Probe, practice
 from right_again.hosts.config import configure
 from right_again.hosts.config import doctor as diagnose
+from right_again.imports import calibrate, inspect_imports
 from right_again.runner import Unavailable, batch
 from right_again.service import Service
 from right_again.storage import Store
@@ -48,6 +49,17 @@ def bind(setting: str = "alpha", link: str | None = None):
             "setting": setting,
         }
     )
+
+
+@app.command()
+def imports(learn: bool = False):
+    """Check the current delivery. Use --learn to register reviewed history.csv first."""
+    store = Store()
+    store.binding()
+    if learn:
+        output(calibrate(store))
+    else:
+        output(inspect_imports(store))
 
 
 @app.command()

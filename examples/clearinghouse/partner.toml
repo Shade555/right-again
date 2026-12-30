@@ -1,0 +1,8 @@
+[import]
+date_order = "DMY"
+decimal = "comma"
+clock = "seconds"
+
+[delivery]
+queue = "settlements"
+retries = 3
