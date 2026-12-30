@@ -2,6 +2,8 @@
 
 import json
 import sqlite3
+import subprocess
+import sys
 import uuid
 from pathlib import Path
 from typing import Annotated
@@ -12,7 +14,7 @@ from right_again.benchmark import folder, freeze, results, summarize
 from right_again.core import CASES, Probe, practice
 from right_again.hosts.config import configure
 from right_again.hosts.config import doctor as diagnose
-from right_again.imports import calibrate, inspect_imports
+from right_again.imports import calibrate, inspect_imports, snapshot
 from right_again.runner import Unavailable, batch
 from right_again.service import Service
 from right_again.storage import Store
@@ -68,6 +70,29 @@ def imports(learn: bool = False, check: bool = False):
                 raise typer.Exit(2)
             if decision["changes"]:
                 raise typer.Exit(1)
+
+
+@app.command()
+def guard(out: Annotated[Path, typer.Option("--out")], codex: bool = False, effort: str = "low"):
+    """Verify one JSON proposal from stdin or --codex and create a new ZIP only on success."""
+    from right_again.guard import ask, stage
+
+    store = Store()
+    before = snapshot(store)
+    if out.suffix.lower() != ".zip" or not out.parent.is_dir() or out.exists() or out.is_symlink():
+        raise typer.BadParameter("choose a new .zip file in an existing directory")
+    if codex:
+        try:
+            raw, _ = ask(store, before, check(effort, ["low", "high"]))
+        except subprocess.TimeoutExpired:
+            output({"status": "held", "reason": "client timed out"})
+            raise typer.Exit(2) from None
+    else:
+        raw = sys.stdin.read(1025)
+    receipt = stage(store, before, raw, out)
+    output(receipt)
+    if receipt["status"] != "released":
+        raise typer.Exit(1)
 
 
 @app.command()

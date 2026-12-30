@@ -121,13 +121,29 @@ def calibrate(store):
     )
 
 
+FILES = ("history.csv", "incoming.csv", "partner.toml")
+
+
+def snapshot(store):
+    return store.head(SCOPE), {name: read(store.root, name) for name in FILES}
+
+
 def inspect_imports(store):
-    rule = store.head(SCOPE)
+    try:
+        before = snapshot(store)
+        decision = inspect_snapshot(*before)
+        if before == snapshot(store):
+            return decision
+    except (OSError, ValueError):
+        pass
+    return {"status": "abstained", "reason": "missing, invalid or unstable inputs"}
+
+
+def inspect_snapshot(rule, files):
     if not rule or rule.get("status") != "active":
         return {"status": "abstained", "reason": "no active calibration"}
     try:
-        names = ("history.csv", "incoming.csv", "partner.toml")
-        data = [read(store.root, n) for n in names]
+        data = [files[n] for n in FILES]
         learned = learn(data[0])
         if any(rule.get(k) != v for k, v in learned.items()):
             return {"status": "abstained", "reason": "history changed, recalibrate"}
@@ -142,8 +158,6 @@ def inspect_imports(store):
         if not isinstance(current, dict) or any(
             current.get(k) not in opts for k, opts in zip(KEYS, OPTIONS, strict=True)
         ):
-            raise ValueError
-        if data != [read(store.root, n) for n in names] or rule != store.head(SCOPE):
             raise ValueError
     except (KeyError, ValueError, OSError, csv.Error, RecursionError):
         return {"status": "abstained", "reason": "missing, invalid or unstable inputs"}

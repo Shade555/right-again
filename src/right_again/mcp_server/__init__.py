@@ -18,12 +18,14 @@ RunID = Annotated[str, Field(pattern=r"^decision-[a-zA-Z0-9_-]{1,64}$")]
 Action = Literal["original", "keep", "swap", "orient", "observed", "include_all"]
 
 
-def server(store, host, imports_only=False):
+def server(store, host, imports_only=False, audit_calls=False):
     store.binding()
     service = Service(store, host)
     mcp = FastMCP(
         "Right Again",
-        instructions="Local, verified compatibility checks for this checkout.",
+        instructions="Read-only partner batch verification against the developer-approved catalog."
+        if imports_only
+        else "Local, verified compatibility checks for this checkout.",
     )
 
     def safe(fn, *args):
@@ -38,12 +40,15 @@ def server(store, host, imports_only=False):
 
         @mcp.tool(name="inspect_imports")
         def check_partner() -> dict[str, object]:
-            """Diagnose partner.toml for incoming.csv using verified historical formats.
+            """Check the approved catalog and reconcile incoming.csv against partner.toml.
 
             Returns supported import settings and required changes or an abstention.
             Read only. No arguments.
             """
-            return safe(inspect_imports, store)
+            result = safe(inspect_imports, store)
+            if audit_calls:
+                store.record("mcp-call", SCOPE, host, result)
+            return result
 
     if imports_only:
         return mcp
@@ -104,9 +109,14 @@ def main():
     parser.add_argument("--root", default=".")
     parser.add_argument("--home")
     parser.add_argument("--imports-only", action="store_true")
+    parser.add_argument("--audit-calls", action="store_true")
     parser.add_argument("--host", choices=["codex", "antigravity"], required=True)
     args = parser.parse_args()
-    server(Store(args.root, args.home), args.host, args.imports_only).run(transport="stdio")
+    store = Store(args.root, args.home)
+    mcp = server(store, args.host, args.imports_only, args.audit_calls)
+    if args.audit_calls:
+        store.record("mcp-start", SCOPE, args.host, {"status": "started"})
+    mcp.run(transport="stdio")
 
 
 if __name__ == "__main__":
